@@ -12,6 +12,7 @@ const en = {
   c1: 'This is practice. The caller, the bank and the bureau are invented.',
   c2: 'Do not say your own name, number, bank or codes. Use the character card shown here.',
   c3: 'Your voice goes to Google’s AI during this call. Scam Dojo does not save it.',
+  c3r: 'Your voice goes through OpenRouter to Google’s AI during this call. Scam Dojo does not save it.',
   c4: 'The caller will put pressure on you. Hang up whenever you like.',
   adult: 'I am 18 or older and I agree to take a practice scam call.', agree: 'I agree to take a practice scam call.',
   under: 'Under 18? Go back and choose tap replies.',
@@ -27,7 +28,7 @@ const en = {
   crowd: 'Open crowd screen', crowdWait: 'Waiting for the next call', crowdHint: 'Drag this window to the projector. Keep it out of the caller’s sight.',
   you: 'You', full: 'Read the whole call',
   goBackup: 'Continue with tap replies', errTitle: 'The live caller is not available',
-  err: { no_key: 'No AI key is set on this computer.', busy: 'Another call is in progress. Wait for it to finish.', bad_pin: 'That PIN is not right. After five wrong tries, wait a minute.', daily_cap: 'Today’s limit of live calls has been reached.', ai_unreachable: 'The AI voice could not be reached. Check the internet connection.', bad_request: 'The call could not start. Reload the page.', retry_expired: 'That call has been erased. Start a new one.', mic: 'The microphone is blocked. Allow it in the browser’s address bar.' } as Record<string, string>,
+  err: { no_key: 'No AI key is set on this computer.', busy: 'Another call is in progress. Wait for it to finish.', bad_pin: 'That PIN is not right. After five wrong tries, wait a minute.', daily_cap: 'Today’s limit of live calls has been reached.', ai_unreachable: 'The AI voice could not be reached. Check the internet connection.', no_credit: 'The AI account is out of credit. The host needs to add some.', no_access: 'The AI service refused this key. The host should run the check in the README.', bad_request: 'The call could not start. Reload the page.', retry_expired: 'That call has been erased. Start a new one.', mic: 'The microphone is blocked. Allow it in the browser’s address bar.' } as Record<string, string>,
 };
 type Words = typeof en;
 const hi: Words = {
@@ -42,6 +43,7 @@ const hi: Words = {
   c1: 'यह अभ्यास है। कॉलर, बैंक और ब्यूरो सब काल्पनिक हैं।',
   c2: 'अपना असली नाम, नंबर, बैंक या कोड मत बोलिए। यहाँ दिया कार्ड इस्तेमाल कीजिए।',
   c3: 'इस कॉल में आपकी आवाज़ Google के AI तक जाती है। Scam Dojo उसे सेव नहीं करता।',
+  c3r: 'इस कॉल में आपकी आवाज़ OpenRouter के ज़रिए Google के AI तक जाती है। Scam Dojo उसे सेव नहीं करता।',
   c4: 'कॉलर आप पर दबाव डालेगा। जब चाहें फ़ोन रख दीजिए।',
   adult: 'मेरी उम्र 18 या उससे ज़्यादा है और मैं अभ्यास कॉल के लिए सहमत हूँ।', agree: 'मैं अभ्यास कॉल के लिए सहमत हूँ।',
   under: '18 से कम उम्र है? वापस जाकर "जवाब चुनें" लीजिए।',
@@ -57,7 +59,7 @@ const hi: Words = {
   crowd: 'दर्शक स्क्रीन खोलें', crowdWait: 'अगली कॉल का इंतज़ार', crowdHint: 'इस विंडो को प्रोजेक्टर पर ले जाएँ। कॉल लेने वाले को न दिखे।',
   you: 'आप', full: 'पूरी कॉल पढ़ें',
   goBackup: 'जवाब चुनकर जारी रखें', errTitle: 'लाइव कॉलर अभी उपलब्ध नहीं है',
-  err: { no_key: 'इस कंप्यूटर पर AI key नहीं लगी है।', busy: 'एक कॉल चल रही है। उसके ख़त्म होने तक रुकिए।', bad_pin: 'पिन ग़लत है। पाँच ग़लत कोशिशों के बाद एक मिनट रुकिए।', daily_cap: 'आज की लाइव कॉल की सीमा पूरी हो गई।', ai_unreachable: 'AI आवाज़ तक नहीं पहुँच पाए। इंटरनेट देखिए।', bad_request: 'कॉल शुरू नहीं हुई। पेज दोबारा खोलिए।', retry_expired: 'वह कॉल मिटा दी गई है। नई कॉल शुरू कीजिए।', mic: 'माइक बंद है। ब्राउज़र में उसकी अनुमति दीजिए।' },
+  err: { no_key: 'इस कंप्यूटर पर AI key नहीं लगी है।', busy: 'एक कॉल चल रही है। उसके ख़त्म होने तक रुकिए।', bad_pin: 'पिन ग़लत है। पाँच ग़लत कोशिशों के बाद एक मिनट रुकिए।', daily_cap: 'आज की लाइव कॉल की सीमा पूरी हो गई।', ai_unreachable: 'AI आवाज़ तक नहीं पहुँच पाए। इंटरनेट देखिए।', no_credit: 'AI खाते में क्रेडिट ख़त्म है। होस्ट को क्रेडिट जोड़ना होगा।', no_access: 'AI सेवा ने यह key स्वीकार नहीं की। होस्ट से कहिए।', bad_request: 'कॉल शुरू नहीं हुई। पेज दोबारा खोलिए।', retry_expired: 'वह कॉल मिटा दी गई है। नई कॉल शुरू कीजिए।', mic: 'माइक बंद है। ब्राउज़र में उसकी अनुमति दीजिए।' },
 };
 const te: Words = {
   pitch: 'నిజమైన మోసగాడు ఫోన్ చేసేలోపే, వద్దని చెప్పడం ప్రాక్టీస్ చేయండి.',
@@ -71,6 +73,7 @@ const te: Words = {
   c1: 'ఇది ప్రాక్టీస్ మాత్రమే. కాలర్, బ్యాంక్, బ్యూరో అన్నీ కల్పితం.',
   c2: 'మీ అసలు పేరు, నంబర్, బ్యాంక్, కోడ్‌లు చెప్పకండి. ఇక్కడ ఉన్న కార్డు వాడండి.',
   c3: 'ఈ కాల్‌లో మీ గొంతు Google AIకి వెళ్తుంది. Scam Dojo దాన్ని దాచుకోదు.',
+  c3r: 'ఈ కాల్‌లో మీ గొంతు OpenRouter ద్వారా Google AIకి వెళ్తుంది. Scam Dojo దాన్ని దాచుకోదు.',
   c4: 'కాలర్ మీపై ఒత్తిడి తెస్తాడు. ఎప్పుడైనా ఫోన్ పెట్టేయవచ్చు.',
   adult: 'నాకు 18 ఏళ్లు లేదా అంతకంటే ఎక్కువ. ప్రాక్టీస్ కాల్‌కు నేను ఒప్పుకుంటున్నాను.', agree: 'ప్రాక్టీస్ కాల్‌కు నేను ఒప్పుకుంటున్నాను.',
   under: '18 ఏళ్ల లోపా? వెనక్కి వెళ్లి "జవాబు ఎంచుకోండి" తీసుకోండి.',
@@ -86,7 +89,7 @@ const te: Words = {
   crowd: 'ప్రేక్షకుల స్క్రీన్ తెరవండి', crowdWait: 'తర్వాతి కాల్ కోసం ఎదురుచూస్తున్నాం', crowdHint: 'ఈ విండోను ప్రొజెక్టర్ మీదకు జరపండి. కాల్ తీసుకునేవారికి కనిపించకూడదు.',
   you: 'మీరు', full: 'మొత్తం కాల్ చదవండి',
   goBackup: 'జవాబులు ఎంచుకుని కొనసాగించండి', errTitle: 'లైవ్ కాలర్ ఇప్పుడు అందుబాటులో లేదు',
-  err: { no_key: 'ఈ కంప్యూటర్‌లో AI కీ పెట్టలేదు.', busy: 'ఇంకో కాల్ నడుస్తోంది. అది అయ్యే వరకు ఆగండి.', bad_pin: 'పిన్ తప్పు. ఐదు తప్పుల తర్వాత ఒక నిమిషం ఆగండి.', daily_cap: 'ఈ రోజు లైవ్ కాల్స్ పరిమితి అయిపోయింది.', ai_unreachable: 'AI గొంతు అందలేదు. ఇంటర్నెట్ చూడండి.', bad_request: 'కాల్ మొదలవలేదు. పేజీ మళ్లీ తెరవండి.', retry_expired: 'ఆ కాల్ చెరిపేశాం. కొత్త కాల్ మొదలుపెట్టండి.', mic: 'మైక్ ఆపి ఉంది. బ్రౌజర్‌లో అనుమతి ఇవ్వండి.' },
+  err: { no_key: 'ఈ కంప్యూటర్‌లో AI కీ పెట్టలేదు.', busy: 'ఇంకో కాల్ నడుస్తోంది. అది అయ్యే వరకు ఆగండి.', bad_pin: 'పిన్ తప్పు. ఐదు తప్పుల తర్వాత ఒక నిమిషం ఆగండి.', daily_cap: 'ఈ రోజు లైవ్ కాల్స్ పరిమితి అయిపోయింది.', ai_unreachable: 'AI గొంతు అందలేదు. ఇంటర్నెట్ చూడండి.', no_credit: 'AI ఖాతాలో క్రెడిట్ అయిపోయింది. హోస్ట్ క్రెడిట్ జోడించాలి.', no_access: 'AI సేవ ఈ కీని అంగీకరించలేదు. హోస్ట్‌కు చెప్పండి.', bad_request: 'కాల్ మొదలవలేదు. పేజీ మళ్లీ తెరవండి.', retry_expired: 'ఆ కాల్ చెరిపేశాం. కొత్త కాల్ మొదలుపెట్టండి.', mic: 'మైక్ ఆపి ఉంది. బ్రౌజర్‌లో అనుమతి ఇవ్వండి.' },
 };
 export const WORDS: Record<Lang, Words> = { en, hi, te };
 

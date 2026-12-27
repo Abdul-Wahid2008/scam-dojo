@@ -3,9 +3,13 @@ import { z } from 'zod';
 const list = (d: string) => z.string().default(d).transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean));
 const Env = z.object({
   GEMINI_API_KEY: z.string().trim().default(''),
+  /** One key for every model. Used when set, unless PROVIDER says otherwise. */
+  OPENROUTER_API_KEY: z.string().trim().default(''),
+  OPENROUTER_BASE_URL: z.string().default('https://openrouter.ai'),
+  PROVIDER: z.enum(['openrouter', 'google']).optional(),
   /** Only for tests: points the SDK at a stand-in server. */
   GEMINI_BASE_URL: z.string().optional(),
-  LIVE_MODELS: list('gemini-4-live,gemini-3.8-live'),
+  LIVE_MODELS: list('gemini-4-live,gemini-live-1,gemini-3.8-live'),
   DIRECTOR_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
   COACH_MODELS: list('gemini-helium,gemini-4-hydrogen,gemini-3.8-flash'),
   /** Optional: your fine-tuned coach behind llama-server or any OpenAI-style endpoint. */
@@ -21,6 +25,12 @@ const Env = z.object({
   MAX_CONCURRENT: z.coerce.number().int().min(1).max(20).default(1),
 });
 export type Config = z.infer<typeof Env>;
+
+/** Which service this computer is set up for, or null when only backup calls are possible. */
+export function providerOf(cfg: Config): 'openrouter' | 'google' | null {
+  if (cfg.OPENROUTER_API_KEY && cfg.PROVIDER !== 'google') return 'openrouter';
+  return cfg.GEMINI_API_KEY && cfg.PROVIDER !== 'openrouter' ? 'google' : null;
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));

@@ -7,7 +7,8 @@ import express from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
 import type { ErrorCode, ServerMsg } from '../shared/types.js';
-import { generator, makeClient, voiceOpener } from './ai.js';
+import { services } from './ai.js';
+import { VoiceRefused } from './openrouter.js';
 import { Call, PastCalls, type CallDeps } from './call.js';
 import { geminiCoach, localCoach } from './coach.js';
 import type { Config } from './config.js';
@@ -33,7 +34,7 @@ const samePin = (a: string, b: string) => {
 };
 
 export function createApp(cfg: Config) {
-  const ai = cfg.GEMINI_API_KEY ? makeClient(cfg) : null;
+  const ai = services(cfg);
   const past = new PastCalls();
   setInterval(() => past.sweep(), 60_000).unref();
   let day = '', callsToday = 0, active = 0, badPins = 0, badPinsUntil = 0;
@@ -48,7 +49,7 @@ export function createApp(cfg: Config) {
     next();
   });
   app.get('/healthz', (_q, r) => { r.json({ ok: true }); });
-  app.get('/api/status', (_q, r) => { r.set('Cache-Control', 'no-store').json({ live: !!ai, pin: !!cfg.ACCESS_PIN, maxSeconds: cfg.MAX_CALL_SECONDS }); });
+  app.get('/api/status', (_q, r) => { r.set('Cache-Control', 'no-store').json({ live: !!ai, provider: ai?.provider ?? null, pin: !!cfg.ACCESS_PIN, maxSeconds: cfg.MAX_CALL_SECONDS }); });
   const here = path.dirname(fileURLToPath(import.meta.url));
   const web = [path.resolve(here, '../dist/web'), path.resolve(here, '../web')].find((p) => existsSync(p));
   if (web) app.use(express.static(web));
@@ -114,16 +115,16 @@ export function createApp(cfg: Config) {
       const lang = from?.lang ?? m.lang, scenario = from?.scenario ?? m.scenario;
       active++; holding = true; callsToday++;
 
-      const coachGen = generator(ai, cfg.COACH_MODELS);
+      const coachGen = ai.generate(cfg.COACH_MODELS);
       const deps: CallDeps = {
-        openVoice: voiceOpener(ai), director: new Director(generator(ai, cfg.DIRECTOR_MODELS), scenario),
+        openVoice: ai.openVoice, director: new Director(ai.generate(cfg.DIRECTOR_MODELS), scenario),
         coach: [...(cfg.LOCAL_COACH_URL ? [localCoach.bind(null, cfg)] : []), geminiCoach.bind(null, coachGen)],
         models: cfg.LIVE_MODELS, steering: cfg.STEERING === 'on', maxSeconds: cfg.MAX_CALL_SECONDS, past, log,
         send: (msg) => { send(msg); if (msg.t === 'ended') release(); },
         sendAudio: (pcm) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 2_000_000) ws.send(pcm); },
       };
       call = new Call({ lang, scenario, mode: m.mode, from: from && m.retry ? { past: from, turnId: m.retry.turnId } : undefined }, deps);
-      call.start().catch(() => { call?.abandon(); release(); fail('ai_unreachable'); });
+      call.start().catch((e) => { call?.abandon(); release(); fail(e instanceof VoiceRefused ? e.code : 'ai_unreachable'); });
     });
   }
   return { server, wss };

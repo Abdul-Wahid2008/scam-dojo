@@ -67,4 +67,4 @@ export type ServerMsg =
   | { t: 'ended'; ending: Ending }
   | { t: 'debrief'; debrief: Debrief; turns: Turn[]; grip: GripPoint[] }
   | { t: 'error'; code: ErrorCode };
-export type ErrorCode = 'no_key' | 'busy' | 'bad_pin' | 'daily_cap' | 'ai_unreachable' | 'bad_request' | 'retry_expired';
+export type ErrorCode = 'no_key' | 'busy' | 'bad_pin' | 'daily_cap' | 'ai_unreachable' | 'no_credit' | 'no_access' | 'bad_request' | 'retry_expired';

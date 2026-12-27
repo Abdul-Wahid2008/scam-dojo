@@ -12,7 +12,8 @@
 | Stolen quota | The key stays on the server. Local-only by default, PIN if opened up, other websites refused, time limit and daily limit. |
 
 ## Not closed. Say these if asked
-- **The voice still reaches Google.** The number filter works on text. Audio of a real number spoken aloud has already gone to Google. The character card and consent page reduce this; they cannot prevent it.
+- **OpenRouter's live voice route is an alpha.** It can change without notice, holds $0.50 per call, and is not open to every key. Keep a free Gemini key in `.env` as a spare: write `PROVIDER=google` to switch.
+- **The voice still reaches Google**, through OpenRouter if that is the key in use. The number filter works on text. Audio of a real number spoken aloud has already gone to Google. The character card and consent page reduce this; they cannot prevent it.
 - **A real name can be heard for a moment.** Text arrives alongside the sound, so the cut can come a fraction of a second late. The list covers common names, not every bank and police force.
 - **Numbers spoken as words** ("nine eight four...") are not hidden.
 - **The AI can surprise you.** The rules are strong, not perfect. The host must listen in and be ready to hang up.

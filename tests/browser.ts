@@ -38,7 +38,6 @@ assert.ok(await page.locator('.green').isDisabled(), 'answer needs consent');
 await page.locator('#agree').check(); await page.locator('.green').click();
 const say = async (words: string, wantLine: string) => {
   fake.heard.push(words);
-  await page.locator('.talk').dispatchEvent('pointerdown', { pointerId: 1 }).catch(() => {});
   await page.keyboard.down('Space'); await page.waitForTimeout(350); await page.keyboard.up('Space');
   await page.locator('.said .theirs', { hasText: wantLine }).waitFor();
 };

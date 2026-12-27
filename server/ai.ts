@@ -1,6 +1,7 @@
 import { ActivityHandling, GoogleGenAI, Modality, type LiveServerMessage, type Session } from '@google/genai';
 import { z } from 'zod';
-import type { Config } from './config.js';
+import { providerOf, type Config } from './config.js';
+import { openRouterGenerator, openRouterVoice } from './openrouter.js';
 import type { Lang, Turn } from '../shared/types.js';
 import { LANG_NAME } from '../shared/scenarios.js';
 
@@ -28,6 +29,15 @@ export function generator(ai: GoogleGenAI, models: string[]): Generate {
     }
     throw last;
   };
+}
+
+export interface Services { provider: 'openrouter' | 'google'; generate(models: string[]): Generate; openVoice: OpenVoice }
+export function services(cfg: Config): Services | null {
+  const provider = providerOf(cfg);
+  if (!provider) return null;
+  if (provider === 'openrouter') return { provider, generate: (m) => openRouterGenerator(cfg, m), openVoice: openRouterVoice(cfg) };
+  const ai = makeClient(cfg);
+  return { provider, generate: (m) => generator(ai, m), openVoice: voiceOpener(ai) };
 }
 
 export interface VoiceEvents {

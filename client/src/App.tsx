@@ -9,7 +9,7 @@ import { useCall, type CallView, type ReplyMode, type Setup } from './useCall.js
 import { BELT, ENDING, WORDS } from './words.js';
 
 const PREVIEW = import.meta.env.MODE === 'preview';
-interface Status { live: boolean; pin: boolean }
+interface Status { live: boolean; pin: boolean; provider?: 'openrouter' | 'google' | null }
 const LANG_ORDER: Lang[] = ['te', 'hi', 'en'];
 const CALLS = Object.keys(SCENARIOS) as ScenarioId[];
 
@@ -36,7 +36,7 @@ export function App() {
   if (v.phase === 'connecting' || v.phase === 'call' || v.phase === 'writing') return <CallScreen setup={call.setup.current ?? setup} call={call} />;
   if (v.phase === 'debrief' && v.debrief) return <DebriefScreen lang={setup.lang} view={v} onRetry={call.retry} onAgain={again} />;
   if (v.phase === 'error') return <ErrorScreen lang={setup.lang} code={v.error ?? 'ai_unreachable'} onBackup={call.fallBack} onBack={again} />;
-  if (step === 'consent') return <Consent setup={setup} onBack={() => setStep('home')} onAnswer={() => call.start(setup)} />;
+  if (step === 'consent') return <Consent setup={setup} router={status.provider === 'openrouter'} onBack={() => setStep('home')} onAnswer={() => call.start(setup)} />;
   return <Home status={status} setup={setup} onChange={(p) => setSetup((s) => ({ ...s, ...p }))} onNext={() => setStep('consent')} />;
 }
 
@@ -73,13 +73,13 @@ function Home({ status, setup, onChange, onNext }: { status: Status; setup: Setu
   );
 }
 
-function Consent({ setup, onBack, onAnswer }: { setup: Setup; onBack(): void; onAnswer(): void }) {
+function Consent({ setup, router, onBack, onAnswer }: { setup: Setup; router: boolean; onBack(): void; onAnswer(): void }) {
   const w = WORDS[setup.lang], live = setup.mode !== 'tap', s = SCENARIOS[setup.scenario];
   const [ok, setOk] = useState(false);
   return (
     <main className="consent">
       <section className="rules"><h1>{w.consentTitle}</h1>
-        <ul><li>{w.c1}</li><li>{w.c2}</li>{live && <li>{w.c3}</li>}<li>{w.c4}</li></ul>
+        <ul><li>{w.c1}</li><li>{w.c2}</li>{live && <li>{router ? w.c3r : w.c3}</li>}<li>{w.c4}</li></ul>
         <label className="tick"><input id="agree" type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{live ? w.adult : w.agree}</span></label>
         {live && <p className="small">{w.under}</p>}
         <div className="row"><button className="quiet" onClick={onBack}>{w.back}</button><button className="big green" disabled={!ok} onClick={onAnswer}>{w.answer}</button></div>
@@ -129,7 +129,7 @@ function CallScreen({ setup, call }: { setup: Setup; call: ReturnType<typeof use
         {v.live && <form className="typed" onSubmit={submit}><input id="typed" aria-label={w.typeReply} placeholder={w.typeReply} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /><button>{w.send}</button></form>}
       </section>}
       {(v.phase === 'call' || v.phase === 'connecting') && <footer>
-        {v.phase === 'call' && <button className="spot" disabled={!line || line.spotted} onClick={call.spot}>{line?.spotted ? w.spotted : w.spot}</button>}
+        {v.phase === 'call' && <button className="spot" disabled={!line || line.spotted} onClick={(e) => { e.currentTarget.blur(); call.spot(); }}>{line?.spotted ? w.spotted : w.spot}</button>}
         <button className="hang" onClick={call.hangup}>{w.hangup}</button>
       </footer>}
       {v.phase === 'call' && <p className="reminder">{s.card[setup.lang]}</p>}

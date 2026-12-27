@@ -8,7 +8,7 @@ You need [Node.js 22 or newer](https://nodejs.org) and Chrome.
 ```
 npm run setup
 cp .env.example .env      # Windows: copy .env.example .env
-                          # then put your Gemini key in .env
+                          # then put your OpenRouter or Gemini key in .env
 npm run doctor            # checks the key, the models and a real spoken line in each language
 npm start                 # open http://127.0.0.1:8080
 ```
@@ -38,7 +38,7 @@ Without a key it still works in backup mode: tap replies, no microphone, no inte
 | Retrieval (BM25 over words and character pieces) | `shared/retrieval.ts` |
 | Grip meter and belts | `shared/grip.ts` |
 | Safety filters | `shared/safety.ts` |
-| Voice link, reconnecting | `server/ai.ts`, `server/call.ts` |
+| Voice link, reconnecting | `server/ai.ts` (Google), `server/openrouter.ts`, `server/call.ts` |
 | Director, coach, prompts | `server/director.ts`, `server/coach.ts`, `server/prompts.ts` |
 | Fine-tuning and evaluation | `finetune/` |
 
