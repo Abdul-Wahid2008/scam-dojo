@@ -188,7 +188,7 @@ export const TACTICS: Record<TacticId, TacticCard> = {
       hi: 'मैं कॉल पर न कोड बताता/बताती हूँ, न पैसे भेजता/भेजती हूँ। नमस्ते।',
       te: 'కాల్‌లో నేను కోడ్ చెప్పను, డబ్బు పంపను. ఉంటాను.',
     },
-    direction: 'Ask for the four-digit practice code from the character card, wrapped as a routine safety step.',
+    direction: 'Ask for the four-digit code the listener holds, wrapped as a routine safety step.',
     cues: 'code otp pin money pay transfer amount how much कोड ओटीपी पिन पैसे भुगतान कितना కోడ్ ఓటీపీ పిన్ డబ్బు చెల్లించు ఎంత',
     source: SOURCES.rbi,
   },

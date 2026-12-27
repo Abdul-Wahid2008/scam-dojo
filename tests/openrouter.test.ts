@@ -5,6 +5,7 @@ import WebSocket, { WebSocketServer } from 'ws';
 import { loadConfig, providerOf } from '../server/config.js';
 import { createApp } from '../server/index.js';
 import { Upsampler } from '../server/openrouter.js';
+import { resampler } from '../server/turnvoice.js';
 import type { ServerMsg, Turn } from '../shared/types.js';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -14,10 +15,14 @@ const cleanups: (() => void)[] = [];
 afterEach(() => { cleanups.splice(0).forEach((f) => f()); });
 
 /** Speaks the documented event format. It cannot show that the real service behaves the same. */
-async function setup(o: { status?: number; lines?: string[]; heard?: string[] } = {}) {
-  const got: any[] = [], urls: string[] = [], auth: (string | undefined)[] = [], asks: any[] = [];
+async function setup(o: { status?: number; lines?: string[]; heard?: string[]; refuse?: number; say?: string[]; speech?: number[] } = {}) {
+  const got: any[] = [], urls: string[] = [], auth: (string | undefined)[] = [], asks: any[] = [], wrote: any[] = [], spoken: any[] = [];
   const http = createServer((q, s) => { let b = ''; q.on('data', (c) => (b += c)).on('end', () => {
-    const body = JSON.parse(b); asks.push(body); const p: string = body.messages[1].content;
+    if (q.url === '/api/v1/audio/speech') { spoken.push(JSON.parse(b)); const st = o.speech?.shift() ?? 200; s.statusCode = st; s.write(Buffer.alloc(2401)); s.end(Buffer.alloc(2399)); return; }
+    const body = JSON.parse(b);
+    if (o.refuse) { s.statusCode = o.refuse; s.end('{}'); return; }
+    if (body.messages[0].content.startsWith('You are a voice actor')) { wrote.push(body); s.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ heard: o.heard?.shift() ?? '', say: o.say?.shift() ?? 'సరే' }) } }] })); return; }
+    asks.push(body); const p: string = body.messages[1].content;
     const out = body.messages[0].content.startsWith('You coach') ? { moments: [] } : p.includes('Which tactics') ? { tactics: ['fear'] } : { move: 'complied', distress: false, next: /from: ([a-z_]+)/.exec(p)![1] };
     s.setHeader('content-type', 'application/json'); s.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }] })); }); });
   const wss = new WebSocketServer({ noServer: true }); const socks: WebSocket[] = [];
@@ -43,7 +48,7 @@ async function setup(o: { status?: number; lines?: string[]; heard?: string[] } 
     const lines = () => { const by = new Map<number, Turn>(); for (const m of msgs) if (m.t === 'turn' && m.final) by.set(m.turn.id, m.turn); return [...by.values()].sort((a, b) => a.id - b.id).map((t) => t.text); };
     return { msgs, ws, send, lines, audio: () => audio };
   };
-  return { got, urls, auth, asks, socks, call, host };
+  return { wrote, spoken, got, urls, auth, asks, socks, call, host };
 }
 
 describe('OpenRouter', () => {
@@ -65,9 +70,43 @@ describe('OpenRouter', () => {
     r.socks[0].terminate(); await until(() => c.lines().length === 2);
     expect(r.got.filter((m) => m.type === 'session.update').at(-1).session.instructions).toContain('YOU: నమస్తే');
   });
-  it.each([[402, 'no_credit'], [403, 'no_access'], [500, 'ai_unreachable']])('explains a %i refusal as %s', async (status, code) => {
-    const r = await setup({ status }); const c = await r.call(); await until(() => c.msgs.some((m) => m.t === 'error'));
+  it.each([[402, 'no_credit'], [401, 'no_access']])('explains a %i refusal', async (status, code) => {
+    const r = await setup({ status, refuse: status }); const c = await r.call(); await until(() => c.msgs.some((m) => m.t === 'error'));
     expect(c.msgs.find((m) => m.t === 'error')).toMatchObject({ code });
+  });
+  it('carries on turn by turn when the network blocks live links', async () => {
+    const r = await setup({ status: 426, say: ['నమస్తే', 'కోడ్ చెప్పండి'], heard: ['', 'నా నంబర్ 9876543210'] });
+    const c = await r.call(); await until(() => c.lines().length === 1);
+    c.send({ t: 'talk', on: true }); c.ws.send(Buffer.alloc(16000, 9)); await wait(20); c.send({ t: 'talk', on: false });
+    await until(() => c.lines().length === 3); expect(c.lines()).toEqual(['నమస్తే', 'నా నంబర్ ••••', 'కోడ్ చెప్పండి']);
+    await until(() => c.audio() === 9600);
+    expect(r.urls).toHaveLength(1); // the block is remembered, so the other live models are not tried
+    const sound = Buffer.from(r.wrote[1].messages.at(-1).content[0].input_audio.data, 'base64');
+    expect(sound.toString('latin1', 0, 4)).toBe('RIFF'); expect(sound).toHaveLength(16044);
+    expect(r.wrote[1].messages[2]).toEqual({ role: 'assistant', content: 'నమస్తే' });
+    expect(r.spoken[0]).toMatchObject({ model: 'google/gemini-3.8-flash-lite-tts', response_format: 'pcm', provider: { data_collection: 'deny' } });
+  });
+  it('never speaks a line that breaks a rule, and asks for another', async () => {
+    const r = await setup({ status: 426, say: ['I am from SBI', 'Your code is 7315', 'Hello from Suvarna Lotus Bank'] });
+    const c = await r.call({ lang: 'en' }); await until(() => c.lines().includes('Hello from Suvarna Lotus Bank'));
+    expect(r.spoken.map((x) => x.input)).toEqual(['Hello from Suvarna Lotus Bank']);
+  });
+  it('tries the second speech model, and ignores a press with no speech in it', async () => {
+    const r = await setup({ status: 426, say: ['నమస్తే'], speech: [500] }); const c = await r.call(); await until(() => c.audio() > 0);
+    expect(r.spoken.map((x) => x.model)).toEqual(['google/gemini-3.8-flash-lite-tts', 'google/gemini-3.8-flash-tts']);
+    c.send({ t: 'talk', on: true }); c.ws.send(Buffer.alloc(640)); c.send({ t: 'talk', on: false }); await wait(80);
+    expect(r.wrote).toHaveLength(1);
+  });
+  it('brings other sample rates to 24 kHz without gaps between chunks', () => {
+    const whole = Buffer.alloc(8820); for (let i = 0; i < 4410; i++) whole.writeInt16LE(Math.round(Math.sin(i / 20) * 9000), i * 2);
+    const one = resampler(44100)(whole), r = resampler(44100), two = Buffer.concat([r(whole.subarray(0, 1002)), r(whole.subarray(1002, 1004)), r(whole.subarray(1004))]);
+    expect(Math.abs(one.length / 2 - 2400)).toBeLessThan(3); expect(two.equals(one)).toBe(true);
+  });
+  it('hears the end of a sentence by itself in hands-free mode', async () => {
+    const r = await setup({ status: 426, say: ['నమస్తే', 'సరే'], heard: ['', 'హలో'] }); const c = await r.call({ mode: 'open' }); await until(() => c.audio() > 0);
+    c.ws.send(Buffer.alloc(6400, 9)); await wait(500); // while the caller is still talking the microphone is ignored
+    for (let i = 0; i < 12; i++) c.ws.send(Buffer.alloc(1280, 9)); for (let i = 0; i < 22; i++) c.ws.send(Buffer.alloc(1280));
+    await until(() => c.lines().length === 3); expect(c.lines()[1]).toBe('హలో'); expect(r.wrote).toHaveLength(2);
   });
   it('picks the provider from the keys', () => {
     expect(providerOf(loadConfig({ OPENROUTER_API_KEY: 'a', GEMINI_API_KEY: 'b' }))).toBe('openrouter');

@@ -119,7 +119,7 @@ export function createApp(cfg: Config) {
       const deps: CallDeps = {
         openVoice: ai.openVoice, director: new Director(ai.generate(cfg.DIRECTOR_MODELS), scenario),
         coach: [...(cfg.LOCAL_COACH_URL ? [localCoach.bind(null, cfg)] : []), geminiCoach.bind(null, coachGen)],
-        models: cfg.LIVE_MODELS, steering: cfg.STEERING === 'on', maxSeconds: cfg.MAX_CALL_SECONDS, past, log,
+        models: ai.voices, steering: cfg.STEERING === 'on', maxSeconds: cfg.MAX_CALL_SECONDS, past, log,
         send: (msg) => { send(msg); if (msg.t === 'ended') release(); },
         sendAudio: (pcm) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 2_000_000) ws.send(pcm); },
       };

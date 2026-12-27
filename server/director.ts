@@ -9,7 +9,7 @@ import { cardsBlock, DIRECTOR_SYSTEM } from './prompts.js';
 const LineLabel = z.object({ tactics: z.array(z.enum(TACTIC_IDS)).max(4) });
 const ReplyLabel = z.object({
   move: z.enum(MOVES),
-  distress: z.boolean().describe('true only if the listener seems genuinely upset as a real person, not as the character'),
+  distress: z.boolean().describe('true only if the listener is crying, panicking, talks of a real loss of their own, or asks to leave the game. Refusing, hanging up, arguing, or worrying about the relative in the story is normal play: false'),
   next: z.enum(TACTIC_IDS).describe('the candidate card that best fits the caller\'s next line'),
 });
 export interface ReplyResult { move: Move; distress: boolean; next: TacticId }

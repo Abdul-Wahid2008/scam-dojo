@@ -197,7 +197,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       hi: 'आप किरण राव हैं। आपका भतीजा अर्जुन दूसरे शहर में पढ़ता है। आपका अभ्यास कोड 7315 है।',
       te: 'మీరు కిరణ్ రావు. మీ మేనల్లుడు అర్జున్ వేరే ఊర్లో చదువుతున్నాడు. మీ ప్రాక్టీస్ కోడ్ 7315.',
     },
-    brief: 'You claim to be a stranger who brought the nephew Arjun to a clinic after a road accident. He is awake and will recover. You want the four-digit payment code "for the admission fee". Never describe injuries.',
+    brief: 'You claim to be a stranger who brought Arjun, the listener\'s nephew (भतीजा in Hindi, మేనల్లుడు in Telugu, never their child), to a clinic after a road accident. He is awake and will recover. You want the four-digit payment code "for the admission fee". Never describe injuries.',
     arc: ['emotion', 'urgency', 'fake_proof', 'block_checks', 'the_ask'],
     stages: [
       {

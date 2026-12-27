@@ -14,6 +14,8 @@ npm start                 # open http://127.0.0.1:8080
 ```
 Without a key it still works in backup mode: tap replies, no microphone, no internet.
 
+With an OpenRouter key and no paid credit, the caller really speaks but you can only answer by typing: OpenRouter needs at least $0.50 of balance before it accepts microphone sound, and more for a live link. $5 covers a day of testing.
+
 ## How it works
 ```
  visitor's voice                                   crowd screen (same laptop)
@@ -39,8 +41,11 @@ Without a key it still works in backup mode: tap replies, no microphone, no inte
 | Grip meter and belts | `shared/grip.ts` |
 | Safety filters | `shared/safety.ts` |
 | Voice link, reconnecting | `server/ai.ts` (Google), `server/openrouter.ts`, `server/call.ts` |
+| Second voice route, for networks that block live links | `server/turnvoice.ts` |
 | Director, coach, prompts | `server/director.ts`, `server/coach.ts`, `server/prompts.ts` |
 | Fine-tuning and evaluation | `finetune/` |
+
+The voice actor has two routes. The live link is one speech-to-speech model. If it cannot open, the call carries on turn by turn: one model listens and writes the next line, the line is checked, and a speech model says it. In a small test in December 2026 (14 typed replies in three languages, free speech model) the second route began speaking a median of about 1.3 seconds after the reply.
 
 The AI labels what happened; it never sets the score. That keeps the meter repeatable and testable.
 
@@ -48,6 +53,6 @@ The AI labels what happened; it never sets the score. That keeps the meter repea
 Open `finetune/train_coach.ipynb` in Google Colab with a free T4 GPU. It measures the untouched model, writes training data, trains, and compares both on 33 hand-written exchanges the model never saw. We fine-tune the coach and never the scammer.
 
 ## Tests
-`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use a stand-in for Google's API, so they prove the app's behaviour, not how convincing the AI is. `npm run doctor` tests the real models.
+`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use a stand-in for the AI services, so they prove the app's behaviour, not how convincing the AI is. `npm run doctor` tests the real models.
 
 See [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.

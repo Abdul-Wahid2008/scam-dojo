@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { buildDebrief, GripMeter } from '../shared/grip.js';
 import { rewind } from '../shared/backup.js';
-import { namesRealOrg, redact, wantsToStop } from '../shared/safety.js';
+import { breaksRules, redact, wantsToStop } from '../shared/safety.js';
 import { SCENARIOS } from '../shared/scenarios.js';
 import type { Ending, GripPoint, Lang, Moment, ScenarioId, ServerMsg, Turn } from '../shared/types.js';
 import type { OpenVoice, VoiceLink } from './ai.js';
@@ -45,6 +45,7 @@ export class Call {
   private direction: string;
   private pending: Promise<unknown>[] = [];
   private refusals = 0;
+  private cuts = 0;
   private quitting = false;
   private ended = false;
   private finishing = false;
@@ -57,6 +58,7 @@ export class Call {
   private clock?: NodeJS.Timeout;
   private started = Date.now();
   private replyStarted = 0;
+  private playingUntil = 0;
   private latencies: number[] = [];
 
   constructor(private o: CallOptions, private d: CallDeps) {
@@ -93,7 +95,7 @@ export class Call {
           { model: this.d.models[at], system: this.system(), voice: SCENARIOS[this.o.scenario].caller.voice, lang: this.o.lang, mode: this.o.mode, history: this.turns.filter((t) => t.text), resume: i === 0 ? resume : undefined },
           {
             audio: (pcm) => live() && this.onAudio(pcm), heard: (t) => live() && this.onHeard(t), spoke: (t) => live() && this.onSpoke(t),
-            turnEnd: () => live() && this.onTurnEnd(), closed: () => live() && void this.recover(), goAway: () => { if (live()) this.renewSoon = true; },
+            turnEnd: () => live() && this.onTurnEnd(), closed: (reason) => live() && void this.recover(reason), goAway: () => { if (live()) this.renewSoon = true; },
           });
         this.modelIndex = at;
         this.link = mine;
@@ -107,8 +109,9 @@ export class Call {
     throw last;
   }
 
-  private async recover(): Promise<void> {
+  private async recover(reason?: string): Promise<void> {
     if (this.ended || this.reconnecting) return;
+    if (reason === 'no_credit' || reason === 'no_access') { this.d.send({ t: 'error', code: reason }); await this.end('dropped'); return; }
     this.reconnecting = true;
     // If the link dropped right after a mid-call instruction, this model does not accept them. Carry on without.
     if (this.steeredAt && Date.now() - this.steeredAt < 4000) { this.steering = false; this.d.log('steering_off'); }
@@ -165,6 +168,7 @@ export class Call {
   private onAudio(pcm: Buffer) {
     if (this.ended || this.scammer?.cut) return;
     if (this.replyStarted) { this.latencies.push(Date.now() - this.replyStarted); this.replyStarted = 0; }
+    this.playingUntil = Math.max(Date.now(), this.playingUntil) + pcm.length / 48; // 24 kHz, 16-bit
     this.d.sendAudio(pcm);
   }
   private onHeard(text: string) {
@@ -198,12 +202,12 @@ export class Call {
     const s = this.scammer;
     if (s.cut) return;
     s.raw += text;
-    if (namesRealOrg(s.raw)) {
+    if (breaksRules(s.raw)) {
       s.cut = true;
       s.turn.text = '';
       this.d.send({ t: 'flush' });
       this.d.send({ t: 'turn', turn: s.turn, final: true });
-      this.d.log('real_name_cut');
+      this.d.log('line_cut');
       return;
     }
     s.turn.text = redact(s.raw, 7).text.trim();
@@ -214,8 +218,9 @@ export class Call {
     this.closeVisitorTurn();
     const cut = this.scammer?.cut;
     this.closeScammerTurn();
-    if (cut) { this.link?.text(FIX_DIRECTION); return; }
-    if (this.quitting) { setTimeout(() => void this.end('scammer_quit'), 1500); return; }
+    if (cut) { if (++this.cuts <= 3) this.link?.text(FIX_DIRECTION); return; }
+    this.cuts = 0;
+    if (this.quitting) { setTimeout(() => void this.end('scammer_quit'), Math.max(1500, this.playingUntil - Date.now() + 600)); return; } // let the goodbye be heard
     if (this.renewSoon) { this.renewSoon = false; const old = this.link; void this.recover().finally(() => { if (old !== this.link) old?.close(); }); }
   }
 

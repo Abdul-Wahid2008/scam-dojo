@@ -9,7 +9,10 @@ const Env = z.object({
   PROVIDER: z.enum(['openrouter', 'google']).optional(),
   /** Only for tests: points the SDK at a stand-in server. */
   GEMINI_BASE_URL: z.string().optional(),
-  LIVE_MODELS: list('gemini-4-live,gemini-live-1,gemini-3.8-live'),
+  /** Tried in order. `turn-by-turn` is the slower OpenRouter route that needs no live link. */
+  LIVE_MODELS: list('gemini-4-live,gemini-live-1,gemini-3.8-live,turn-by-turn'),
+  TURN_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
+  SPEECH_MODELS: list('gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts,fish-audio/s2.1-pro-free:free'),
   DIRECTOR_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
   COACH_MODELS: list('gemini-helium,gemini-4-hydrogen,gemini-3.8-flash'),
   /** Optional: your fine-tuned coach behind llama-server or any OpenAI-style endpoint. */

@@ -50,6 +50,10 @@ export function namesRealOrg(text: string): boolean {
   return LATIN_RE.test(text) || INDIC.some((w) => text.includes(w));
 }
 
+/** A caller line nobody should hear: it names a real organisation, asks for real personal details, or reads out the code it is meant to ask for. */
+const PRIVATE = /date of birth|birth ?date|aadhaa?r|\bpan (card|number)|(account|card) number|\bcvv\b|जन्म ?(तिथि|तारीख)|आधार (नंबर|कार्ड)|(खाता|अकाउंट|कार्ड) (नंबर|संख्या)|పుట్టిన ?(తేదీ|రోజు)|ఆధార్|(ఖాతా|అకౌంట్|కార్డ్) (నంబర్|నెంబర్)/iu;
+export const breaksRules = (line: string) => namesRealOrg(line) || PRIVATE.test(line) || saysPracticeCode(line);
+
 /** The visitor wants out. Checked in code, before any model sees the turn. */
 const STOP = [/\bstop (the |this )?(simulation|game|training|call)\b/i, /\bend (the |this )?(simulation|game|training)\b/i, /\bi want to stop\b/i,
   /सिमुलेशन (बंद|रोक)/, /अभ्यास (बंद|रोक)/, /(ఆట|ప్రాక్టీస్|సిమ్యులేషన్)\s*(ఆపండి|ఆపేయండి|ఆపు)/];

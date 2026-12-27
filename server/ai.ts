@@ -2,6 +2,7 @@ import { ActivityHandling, GoogleGenAI, Modality, type LiveServerMessage, type S
 import { z } from 'zod';
 import { providerOf, type Config } from './config.js';
 import { openRouterGenerator, openRouterVoice } from './openrouter.js';
+import { TURN_ROUTE, turnVoice } from './turnvoice.js';
 import type { Lang, Turn } from '../shared/types.js';
 import { LANG_NAME } from '../shared/scenarios.js';
 
@@ -31,13 +32,13 @@ export function generator(ai: GoogleGenAI, models: string[]): Generate {
   };
 }
 
-export interface Services { provider: 'openrouter' | 'google'; generate(models: string[]): Generate; openVoice: OpenVoice }
+export interface Services { provider: 'openrouter' | 'google'; generate(models: string[]): Generate; voices: string[]; openVoice: OpenVoice }
 export function services(cfg: Config): Services | null {
   const provider = providerOf(cfg);
   if (!provider) return null;
-  if (provider === 'openrouter') return { provider, generate: (m) => openRouterGenerator(cfg, m), openVoice: openRouterVoice(cfg) };
+  if (provider === 'openrouter') return { provider, voices: cfg.LIVE_MODELS, generate: (m) => openRouterGenerator(cfg, m), openVoice: openRouterVoice(cfg, turnVoice(cfg), TURN_ROUTE) };
   const ai = makeClient(cfg);
-  return { provider, generate: (m) => generator(ai, m), openVoice: voiceOpener(ai) };
+  return { provider, voices: cfg.LIVE_MODELS.filter((m) => m !== TURN_ROUTE), generate: (m) => generator(ai, m), openVoice: voiceOpener(ai) };
 }
 
 export interface VoiceEvents {
@@ -45,7 +46,8 @@ export interface VoiceEvents {
   heard(text: string): void;
   spoke(text: string): void;
   turnEnd(interrupted: boolean): void;
-  closed(): void;
+  /** The reason is given when trying again cannot help. */
+  closed(reason?: string): void;
   goAway(): void;
 }
 export interface VoiceLink {

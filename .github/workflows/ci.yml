@@ -17,3 +17,16 @@ jobs:
         env: { CHROME: /usr/bin/google-chrome }
       - run: python3 finetune/test_pipeline.py
       - run: npm audit --omit=dev --audit-level=high
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t scam-dojo .
+      - name: The image refuses to start open to the network without a PIN
+        run: "! docker run --rm scam-dojo"
+      - name: The image starts and serves the app
+        run: |
+          docker run -d --name dojo -p 8080:8080 -e ACCESS_PIN=123456 scam-dojo
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root"'
