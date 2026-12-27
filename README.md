@@ -45,7 +45,7 @@ With an OpenRouter key and no paid credit, the caller really speaks but you can 
 | Director, coach, prompts | `server/director.ts`, `server/coach.ts`, `server/prompts.ts` |
 | Fine-tuning and evaluation | `finetune/` |
 
-The voice actor has two routes. The live link is one speech-to-speech model. If it cannot open, the call carries on turn by turn: one model listens and writes the next line, the line is checked, and a speech model says it. In a small test in December 2026 (14 typed replies in three languages, free speech model) the second route began speaking a median of about 1.3 seconds after the reply.
+The voice actor has two routes. The live link is one speech-to-speech model. If it cannot open, the call carries on turn by turn: one model listens and writes the next line, the line is checked, and a speech model says it. In a small test in December 2026 (14 typed replies in three languages, free speech model) the second route began speaking roughly 1.3 to 1.5 seconds after the reply.
 
 The AI labels what happened; it never sets the score. That keeps the meter repeatable and testable.
 
