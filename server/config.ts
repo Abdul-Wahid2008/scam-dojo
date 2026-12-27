@@ -1,0 +1,32 @@
+import { z } from 'zod';
+
+const list = (d: string) => z.string().default(d).transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean));
+const Env = z.object({
+  GEMINI_API_KEY: z.string().trim().default(''),
+  /** Only for tests: points the SDK at a stand-in server. */
+  GEMINI_BASE_URL: z.string().optional(),
+  LIVE_MODELS: list('gemini-4-live,gemini-3.8-live'),
+  DIRECTOR_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
+  COACH_MODELS: list('gemini-helium,gemini-4-hydrogen,gemini-3.8-flash'),
+  /** Optional: your fine-tuned coach behind llama-server or any OpenAI-style endpoint. */
+  LOCAL_COACH_URL: z.string().optional(),
+  LOCAL_COACH_MODEL: z.string().default('scam-dojo-coach'),
+  STEERING: z.enum(['on', 'off']).default('on'),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().default(8080),
+  ACCESS_PIN: z.string().default(''),
+  ALLOWED_ORIGINS: list(''),
+  MAX_CALL_SECONDS: z.coerce.number().int().min(30).max(600).default(210),
+  MAX_CALLS_PER_DAY: z.coerce.number().int().min(1).default(150),
+  MAX_CONCURRENT: z.coerce.number().int().min(1).max(20).default(1),
+});
+export type Config = z.infer<typeof Env>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
+  const cfg = Env.parse(cleaned);
+  const local = ['127.0.0.1', 'localhost', '::1'].includes(cfg.HOST);
+  if (!local && cfg.ACCESS_PIN.length < 6)
+    throw new Error('HOST is open to the network, so set ACCESS_PIN to at least 6 characters. Without it strangers could spend your AI quota.');
+  return cfg;
+}

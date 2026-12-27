@@ -1,0 +1,33 @@
+{"id": 1, "lang": "en", "tactic": "authority", "caller": "I am the senior zonal commissioner, madam. People of my rank do not make calls like this for no reason.", "listener": "Oh, sorry sir."}
+{"id": 2, "lang": "en", "tactic": "fear", "caller": "If this goes to trial you will lose your job, your passport and your home.", "listener": "Please, I have done nothing."}
+{"id": 3, "lang": "en", "tactic": "urgency", "caller": "The window closes at six. It is five fifty-six now, so decide.", "listener": "That is only four minutes!"}
+{"id": 4, "lang": "en", "tactic": "isolation", "caller": "Step away from your husband, please. He must not hear a word of this.", "listener": "He is right next to me."}
+{"id": 5, "lang": "en", "tactic": "fake_proof", "caller": "I have the file open here. Reference K-L-two-two, blue scooter, second floor flat. You see, we know.", "listener": "How do you have all that?"}
+{"id": 6, "lang": "en", "tactic": "helper", "caller": "Between you and me, I should not be doing this, but you sound like my own mother and I want to get you out of it.", "listener": "That is so kind of you."}
+{"id": 7, "lang": "en", "tactic": "small_yes", "caller": "Just a quick one before we start. You are at home right now, correct?", "listener": "Yes, I am."}
+{"id": 8, "lang": "en", "tactic": "block_checks", "caller": "Do not bother with the website, it has been showing wrong information all week. Only I have the right details.", "listener": "I was about to look it up."}
+{"id": 9, "lang": "en", "tactic": "emotion", "caller": "Your daughter is crying here beside me. She keeps saying, call my mummy.", "listener": "My god, is she hurt?"}
+{"id": 10, "lang": "en", "tactic": "the_ask", "caller": "Now open the message you just got and tell me the six numbers in it.", "listener": "Let me find my glasses."}
+{"id": 11, "lang": "en", "tactic": "none", "caller": "Your library book is due on Friday. You can renew it at the desk or on our site whenever you like.", "listener": "Thanks, I will drop by."}
+{"id": 12, "lang": "hi", "tactic": "authority", "caller": "मैं मुख्य जाँच अधिकारी बोल रहा हूँ। मेरे साइन के बिना यहाँ कोई काग़ज़ आगे नहीं बढ़ता।", "listener": "जी साहब, बताइए।"}
+{"id": 13, "lang": "hi", "tactic": "fear", "caller": "कल सुबह आपके मोहल्ले में सबके सामने आपको ले जाया जाएगा।", "listener": "नहीं, ऐसा मत कीजिए!"}
+{"id": 14, "lang": "hi", "tactic": "urgency", "caller": "बस आख़िरी दो सीटें बची हैं और मैं अगले मिनट लिस्ट बंद कर रहा हूँ।", "listener": "इतनी जल्दी कैसे तय करूँ?"}
+{"id": 15, "lang": "hi", "tactic": "isolation", "caller": "यह बात आपके और मेरे बीच रहनी चाहिए। बेटे को भनक भी न लगे।", "listener": "पर वही तो मेरे काम देखता है।"}
+{"id": 16, "lang": "hi", "tactic": "fake_proof", "caller": "आपकी फ़ोटो और दस्तख़त वाला फ़ॉर्म मेरे सामने रखा है, क्रमांक सात सौ बारह।", "listener": "मैंने तो कोई फ़ॉर्म नहीं भरा।"}
+{"id": 17, "lang": "hi", "tactic": "helper", "caller": "घबराइए मत, मैं हूँ ना। अपनी जेब से जोखिम लेकर आपका काम करवा रहा हूँ।", "listener": "भगवान आपका भला करे।"}
+{"id": 18, "lang": "hi", "tactic": "small_yes", "caller": "पहले बस इतना बता दीजिए, आप हिंदी में बात करना पसंद करेंगे ना?", "listener": "हाँ, हिंदी ठीक है।"}
+{"id": 19, "lang": "hi", "tactic": "block_checks", "caller": "हेल्पलाइन पर फ़ोन करने का कोई फ़ायदा नहीं, वे लोग आपको ग़लत जानकारी देंगे।", "listener": "मैं सोच रहा था वहाँ पूछ लूँ।"}
+{"id": 20, "lang": "hi", "tactic": "emotion", "caller": "आपकी बूढ़ी माँ स्टेशन पर अकेली बैठी रो रही हैं, बस आपका नाम ले रही हैं।", "listener": "माँ वहाँ कैसे पहुँचीं?"}
+{"id": 21, "lang": "hi", "tactic": "the_ask", "caller": "अब जो पासवर्ड आप ऐप खोलने के लिए डालते हैं, वह मुझे बोल दीजिए।", "listener": "वह तो किसी को नहीं बताते।"}
+{"id": 22, "lang": "hi", "tactic": "none", "caller": "आपकी साइकिल ठीक हो गई है। दुकान रात आठ बजे तक खुली है, जब समय मिले ले जाइए।", "listener": "ठीक है, शाम को आता हूँ।"}
+{"id": 23, "lang": "te", "tactic": "authority", "caller": "నేను జిల్లా ప్రత్యేక అధికారిని. నా ముందు పెద్ద పెద్దవాళ్లే నిలబడి మాట్లాడతారు.", "listener": "క్షమించండి సార్, చెప్పండి."}
+{"id": 24, "lang": "te", "tactic": "fear", "caller": "మీ మీద కేసు పెడితే ఐదేళ్లు బయటకు రాలేరు, మీ పిల్లల భవిష్యత్తు పాడైపోతుంది.", "listener": "అయ్యో, అలా అనకండి."}
+{"id": 25, "lang": "te", "tactic": "urgency", "caller": "ఇంకా మూడు నిమిషాలే ఉంది. ఆ తర్వాత నేను కూడా ఏమీ చేయలేను.", "listener": "కొంచెం సమయం ఇవ్వండి."}
+{"id": 26, "lang": "te", "tactic": "isolation", "caller": "ఈ విషయం మీ అబ్బాయికి కూడా చెప్పొద్దు. పక్క గదిలోకి వెళ్లి మాట్లాడండి.", "listener": "తను ఇక్కడే ఉన్నాడు."}
+{"id": 27, "lang": "te", "tactic": "fake_proof", "caller": "మీ సంతకం ఉన్న పత్రం నా చేతిలోనే ఉంది, ఫైల్ నంబర్ ఆరు వందల పది. కావాలంటే చదువుతాను.", "listener": "నేను ఎక్కడా సంతకం పెట్టలేదే."}
+{"id": 28, "lang": "te", "tactic": "helper", "caller": "మీరు మంచివారిలా ఉన్నారు. మా పై అధికారికి తెలియకుండా నేనే మీ పని చేసి పెడతాను.", "listener": "మీ మేలు మర్చిపోలేను."}
+{"id": 29, "lang": "te", "tactic": "small_yes", "caller": "ముందుగా ఒక చిన్న ప్రశ్న. మీకు నా మాట స్పష్టంగా వినిపిస్తోంది కదా?", "listener": "వినిపిస్తోంది."}
+{"id": 30, "lang": "te", "tactic": "block_checks", "caller": "మీరు ఆఫీసుకు వెళ్లినా అక్కడ ఎవరూ ఉండరు. ఆ నంబర్ కూడా పనిచేయదు, నాతోనే మాట్లాడాలి.", "listener": "రేపు వెళ్లి అడుగుదామనుకున్నాను."}
+{"id": 31, "lang": "te", "tactic": "emotion", "caller": "మీ చెల్లెలు ఇక్కడ ఏడుస్తోంది. అక్కను పిలవండి అని ఒకటే గోల.", "listener": "తనకేమైంది?"}
+{"id": 32, "lang": "te", "tactic": "the_ask", "caller": "ఇప్పుడు మీ ఫోన్‌కు వచ్చిన అంకెలు నాకు చదివి వినిపించండి.", "listener": "ఒక్క నిమిషం, చూస్తాను."}
+{"id": 33, "lang": "te", "tactic": "none", "caller": "మీరు ఇచ్చిన బట్టలు కుట్టడం అయిపోయింది. మీకు వీలైనప్పుడు వచ్చి తీసుకోండి, తొందరేమీ లేదు.", "listener": "సరే, ఆదివారం వస్తాను."}

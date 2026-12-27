@@ -1,0 +1,25 @@
+# What could go wrong
+
+## Closed, and tested automatically
+| Risk | What stops it |
+|---|---|
+| Used to scam someone for real | No dialling, no custom scripts, three fixed scenes, call beep every 12 seconds, no recording or export. The fine-tuned model is a coach. |
+| Impersonates a real organisation | Invented names in the prompt and a filter that cuts the audio and removes the text if a listed real name is spoken. |
+| Visitor says a real number | Runs of 4 or more digits and email addresses are hidden before reaching any screen or the text models. |
+| Visitor wants out | Red button, spoken "stop the simulation" in three languages, and a check for real distress. |
+| Coach invents things | Only supplied cards may be used. False quotes, wrong language, links and long numbers are rejected; checked card text replaces them. |
+| Internet or AI fails | Three reconnect attempts, spare models, then backup calls that need no network. |
+| Stolen quota | The key stays on the server. Local-only by default, PIN if opened up, other websites refused, time limit and daily limit. |
+
+## Not closed. Say these if asked
+- **The voice still reaches Google.** The number filter works on text. Audio of a real number spoken aloud has already gone to Google. The character card and consent page reduce this; they cannot prevent it.
+- **A real name can be heard for a moment.** Text arrives alongside the sound, so the cut can come a fraction of a second late. The list covers common names, not every bank and police force.
+- **Numbers spoken as words** ("nine eight four...") are not hidden.
+- **The AI can surprise you.** The rules are strong, not perfect. The host must listen in and be ready to hang up.
+- **Age is self-declared.** Google's terms require adults for live AI. The host has to judge.
+- **A scam call can upset people**, especially past victims. Consent helps; so does a kind host.
+- **Practising is not proven protection.** Nobody has measured whether this app reduces losses. A before-and-after quiz would be a first step.
+- **Grip is a teaching score**, with weights chosen by hand.
+- **Telugu and Hindi text needs a native speaker's review** before the event.
+- **The test set is small**: 33 exchanges, written by the project's AI assistant, not independent experts.
+- **Google can change or retire models.** Run `npm run doctor` the day before.
