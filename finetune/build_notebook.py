@@ -35,10 +35,12 @@ else:
     from google.colab import drive
     drive.mount('/content/drive')
     # Colab's own torch stays: replacing it breaks the GPU libraries. Everything else is pinned to the versions we tested.
-    PINS = 'unsloth==2026.12.17 unsloth_zoo==2026.12.15 trl==1.20.0 transformers==5.27.1 peft==0.22.0 accelerate==1.16.0 bitsandbytes==0.51.0'
+    PINS = 'unsloth==2026.12.17 unsloth_zoo==2026.12.15 trl==1.20.0 transformers==5.27.1 peft==0.22.0 accelerate==1.16.0 bitsandbytes==0.51.0 torchao==0.18.0'
     pip = lambda args: subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *args.split()], check=True)
-    pip('datasets==5.2.0 huggingface_hub>=1.5.0 tokenizers sentencepiece protobuf hf_transfer structlog nest-asyncio typer json5 pyyaml pydantic rich diffusers triton cut_cross_entropy')
+    pip('datasets==5.2.0 huggingface_hub==2.8.0 tokenizers==0.23.3 safetensors==0.8.0 regex==2026.12.32 kernels==0.19.3 structlog==26.1.0 json5==0.18.0 cut_cross_entropy==25.1.1 sentencepiece==0.2.3 einops==0.8.2 diffusers==0.44.0 pyarrow>=21 certifi>=2026.10.19 protobuf nest-asyncio typer>=0.19,<0.29 pyyaml pydantic rich triton')
     pip('--no-deps ' + PINS)
+    test = subprocess.run([sys.executable, '-c', 'import unsloth, trl, bitsandbytes'], capture_output=True, text=True)
+    assert test.returncode == 0, 'The libraries did not install properly. Send this message to Claude:\\n' + test.stderr[-1500:]
 os.makedirs(WORK, exist_ok=True); os.makedirs(SAVE, exist_ok=True); os.chdir(WORK)
 import base64, io, zipfile
 zipfile.ZipFile(io.BytesIO(base64.b64decode(BUNDLE))).extractall(WORK)

@@ -35,14 +35,14 @@ def teacher_prompt(job, count=24):
     if job["tactic"] == "none":
         what = ("In every exchange the caller is GENUINE and uses no pressure at all. They give plain information, ask for nothing secret and are happy for the listener to check or call back. "
                 "Use everyday matters where a scam could also happen, so the student learns that the topic alone is not a trick.\n"
-                f'"why" says in {lang} why this line is not a trick. "say" is a sensible polite reply.')
+                f'"why" says in {lang} why this line is not a trick. "say" is one short, polite line the LISTENER can answer with, never words for the caller.')
     else:
         c = CARDS[job["tactic"]]
         others = ", ".join(CARDS[t]["name"]["en"].lower() for t in CARDS if t != job["tactic"])
         what = (f'In every exchange the caller is a scammer using exactly one trick: {c["name"]["en"]}. {c["why"]["en"]}\n'
                 f"The caller's line must show this trick clearly and must not lean on any of these: {others}.\n"
                 f'"why" explains in {lang}, for that exchange, why the trick works. Mention what the caller actually said, and base the reason only on this card: {c["why"][job["lang"]]}\n'
-                f'"say" is one short line in {lang} that refuses, checks independently or ends the call, in the spirit of: {c["say"][job["lang"]]}')
+                f'"say" is one short line in {lang} for the LISTENER that refuses, checks independently or ends the call, in the spirit of: {c["say"][job["lang"]]}')
     return (f"Write {count} separate exchanges for a scam-awareness lesson, one for each line of this plan:\n{plan}\n\n{what}\n\n"
             f"Write caller, listener, why and say in natural, everyday spoken {lang}, in its own script. Caller: one or two sentences. Listener: one sentence. Why: one or two sentences.\n"
             "Make every exchange sound different: vary how it opens, the speaker and the details. Never reuse a sentence.\n"
@@ -74,8 +74,9 @@ def keep(spec, o, seen, banned):
     text = " ".join(row[k] for k in FIELDS)
     if REAL_ORGS.search(text):
         return None, "real_org"
-    # The app rejects coaching text with links or three digits in a row, so never teach it.
-    if re.search(r"https?:|www\.|\d{3,}", text) or len(row["caller"]) > 400 or len(row["why"]) > 500 or len(row["say"]) > 240:
+    # The app rejects coaching text with links or three digits in a row, so never teach it. A caller may quote a short made-up file number.
+    if (re.search(r"https?:|www\.", text) or re.search(r"\d{3,}", row["why"] + row["say"]) or re.search(r"\d{6,}", row["caller"] + row["listener"])
+            or len(row["caller"]) > 400 or len(row["why"]) > 500 or len(row["say"]) > 240):
         return None, "numbers_or_length"
     g = grams(row["caller"])
     if any(too_close(g, b) for b in banned):

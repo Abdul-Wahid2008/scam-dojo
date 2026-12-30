@@ -52,7 +52,7 @@ The AI labels what happened; it never sets the score. That keeps the meter repea
 ## Fine-tuning
 We fine-tune the coach and never the scammer. Upload one file, `finetune/train_coach.ipynb`, to Google Colab, pick a free T4 GPU and choose Run all. It scores the untouched model, trains, and compares both on 99 hand-written exchanges the model never saw. Results go to the Drive folder `scam-dojo`, and a disconnected run carries on where it stopped.
 
-- **Data.** Gemma 4 31B writes the exchanges (`finetune/generate.py`). It is told which trick to use and given our checked card, so the labels are right by construction. Gemma 4 E4B then learns to name the trick without being told.
+- **Data.** Gemma 4 31B wrote 780 exchanges in three languages (`finetune/generate.py`), added to 135 hand-written ones. It is told which trick to use and given our checked card, so the labels are right by construction. Gemma 4 E4B then learns to name the trick without being told.
 - **Untouched model.** Gemma 4 E4B (Q4_K_M, llama.cpp) named the right trick in 79 of the 99 exchanges on 30 December 2026, and called 4 of 9 genuine calls a trick (`finetune/baseline_llamacpp.json`). The notebook measures it again on its own GPU before training, and that run is the fair comparison.
 - **Changing a file in `finetune/`?** Run `python3 finetune/build_notebook.py` afterwards. The notebook carries a copy of the files, and the tests fail if it is out of date.
 

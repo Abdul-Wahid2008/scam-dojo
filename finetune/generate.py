@@ -34,11 +34,13 @@ def main():
     p.add_argument("--max", type=int, default=20, help="requests to spend in this run")
     p.add_argument("--rounds", type=int, default=1)
     p.add_argument("--model", default="google/gemma-4-31b-it:free")
+    p.add_argument("--part", default="0/1", help="split the work between two runs: 0/2 and 1/2")
     a = p.parse_args()
+    part, parts = map(int, a.part.split("/"))
     done = [json.loads(x) for x in RAW.read_text(encoding="utf-8").splitlines()] if RAW.exists() else []
     have = {json.dumps(d["job"], sort_keys=True) for d in done}
     spent = 0
-    for job in dataset.jobs(a.rounds):
+    for job in dataset.jobs(a.rounds)[part::parts]:
         if json.dumps(job, sort_keys=True) in have:
             continue
         if spent >= a.max:
@@ -63,6 +65,7 @@ def main():
             done.append({"job": job, "model": a.model, "reply": reply})
             with RAW.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(done[-1], ensure_ascii=False) + "\n")
+    done = [json.loads(x) for x in RAW.read_text(encoding="utf-8").splitlines()] if RAW.exists() else []  # another run may have added some
     rows, lost = dataset.clean([(d["job"], d["reply"]) for d in done])
     dataset.save("distilled.jsonl", rows)
     print(len(rows), "rows kept, dropped", lost, dict(Counter(r["lang"] for r in rows)), dict(Counter(r["tactic"] for r in rows)))
