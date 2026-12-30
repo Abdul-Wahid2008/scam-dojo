@@ -1,11 +1,15 @@
-import type { Debrief, Lang, ScenarioId, Turn } from '../../shared/types.js';
+import type { Debrief, GripPoint, Lang, ScenarioId, Turn } from '../../shared/types.js';
 
 /** What the crowd window shows. Sent between two windows of one browser, so it works with no network. */
 export interface CrowdState {
   phase: 'idle' | 'ringing' | 'call' | 'debrief';
   lang: Lang; scenario: ScenarioId; grip: number; turns: Turn[]; talking: boolean; debrief: Debrief | null;
+  /** The crowd follows the visitor's replay step by step. */
+  replay: { points: GripPoint[]; at: number; done: boolean; title?: string; first: Tried | null } | null;
 }
-export const IDLE: CrowdState = { phase: 'idle', lang: 'en', scenario: 'arrest', grip: 0, turns: [], talking: false, debrief: null };
+/** An earlier try at the same call. */
+export interface Tried { turns: Turn[]; points: GripPoint[] }
+export const IDLE: CrowdState = { phase: 'idle', lang: 'en', scenario: 'arrest', grip: 0, turns: [], talking: false, debrief: null, replay: null };
 const NAME = 'scam-dojo-crowd';
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(NAME);
 let latest: CrowdState = IDLE;

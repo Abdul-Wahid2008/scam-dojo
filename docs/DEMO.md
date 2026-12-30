@@ -18,7 +18,10 @@ Laptop and charger, wired headset with a microphone, HDMI cable, phone hotspot a
 1. "Would you like to be scammed, safely?" Let them read the consent page and tick it themselves.
 2. Hand over the headset. Remind them they are Kiran Rao and the code is on the card.
 3. Stay quiet and let the crowd watch the cord tighten.
-4. Read the hooked moment together. Have them say the counter-line aloud, then press **Try again from here**.
+4. Let the replay run; the crowd screen follows it. It stops at the hooked moment. Read it together, have them say the counter-line aloud, then press **Try again from here**.
+5. The second replay shows both tries. Point at the gap.
+
+Nobody at the table? Press **Watch a sample replay** on the first screen.
 
 If anyone looks upset, press **Hang up** and tell them it was practice. Under 18: tap replies only.
 
