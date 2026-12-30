@@ -44,7 +44,7 @@ def main():
         if spent >= a.max:
             break
         t, reply = time.time(), None
-        for wait in (20, 40, 60, 60, 0):
+        for wait in [10] * 11 + [0]:
             try:
                 reply = ask(dataset.teacher_prompt(job), a.model)
                 break
