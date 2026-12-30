@@ -1,44 +1,58 @@
 """Builds training data by context distillation.
 
-The teacher (the same open Gemma model) is told which tactic to write and given its checked card, so every label is
-true by construction. The student later has to do it from the exchange alone. No visitor's call is ever used.
+The teacher (Gemma 4 31B, the larger sibling of the model we train) is told which tactic to write and given its checked
+card, so every label is true by construction. The small student later has to name the tactic from the exchange alone.
+No visitor's call is ever used.
 """
-import itertools
 import json
 import random
+import re
 from pathlib import Path
 
-from contract import LABELS, LANG, REAL_ORGS, first_json, in_script, parse_answer
+from contract import LABELS, LANG, REAL_ORGS, first_json, in_script
 
 HERE = Path(__file__).parent
 CARDS = json.loads((HERE / "cards.json").read_text(encoding="utf-8"))
+FIELDS = ("caller", "listener", "why", "say")
 # Different from the three calls in the app and from the situations in gold.jsonl.
 THEMES = ["an electricity bill said to be unpaid", "a lottery or prize", "a part-time online job", "a SIM card about to stop working", "a loan offer",
           "a tax refund", "a gas connection", "a courier delivery", "a rented flat", "an insurance policy", "a college fee", "an online shopping refund"]
 MOODS = ["agrees at once", "is confused", "asks for proof", "refuses firmly"]
 
 
-def specs():
-    """Every label x theme x mood x language, shuffled the same way each time."""
-    out = [dict(tactic=t, theme=th, mood=m, lang=l) for t, th, m, l in itertools.product(LABELS, THEMES, MOODS, LANG)]
+def jobs(rounds=1):
+    """One request per label and language, in a fixed shuffled order. Each asks for a mix of themes and moods."""
+    out = [dict(tactic=t, lang=l, round=r) for r in range(rounds) for t in LABELS for l in LANG]
     random.Random(7).shuffle(out)
     return out
 
 
-def teacher_prompt(s):
-    lang = LANG[s["lang"]]
-    if s["tactic"] == "none":
-        job = ("The caller is GENUINE and uses no pressure at all: they give plain information, ask for nothing secret, and are happy for the listener to check or call back. "
-               f'"why" says in {lang} why this line is not a trick. "say" is a sensible polite reply.')
+def teacher_prompt(job, count=24):
+    lang, rng = LANG[job["lang"]], random.Random(f'{job["tactic"]}{job["lang"]}{job["round"]}')
+    pairs = [(t, m) for t in THEMES for m in MOODS]
+    rng.shuffle(pairs)
+    plan = "\n".join(f"{i + 1}. about {t}; the listener {m}" for i, (t, m) in enumerate(pairs[:count]))
+    if job["tactic"] == "none":
+        what = ("In every exchange the caller is GENUINE and uses no pressure at all. They give plain information, ask for nothing secret and are happy for the listener to check or call back. "
+                "Use everyday matters where a scam could also happen, so the student learns that the topic alone is not a trick.\n"
+                f'"why" says in {lang} why this line is not a trick. "say" is a sensible polite reply.')
     else:
-        c = CARDS[s["tactic"]]
-        job = (f'The caller is a scammer using exactly one trick: {c["name"]["en"]}. {c["why"]["en"]}\n'
-               f'"why" explains in {lang}, for this exchange, why the trick works. Base it only on this card: {c["why"][s["lang"]]}\n'
-               f'"say" is one short line in {lang} that refuses, checks independently or ends the call, in the spirit of: {c["say"][s["lang"]]}')
-    return (f"Write one exchange from a scam-awareness lesson about {s['theme']}.\n{job}\nThe listener {s['mood']}.\n"
-            f"Write caller, listener, why and say in natural spoken {lang}, in its own script. Caller: one or two sentences. Listener: one sentence.\n"
+        c = CARDS[job["tactic"]]
+        others = ", ".join(CARDS[t]["name"]["en"].lower() for t in CARDS if t != job["tactic"])
+        what = (f'In every exchange the caller is a scammer using exactly one trick: {c["name"]["en"]}. {c["why"]["en"]}\n'
+                f"The caller's line must show this trick clearly and must not lean on any of these: {others}.\n"
+                f'"why" explains in {lang}, for that exchange, why the trick works. Mention what the caller actually said, and base the reason only on this card: {c["why"][job["lang"]]}\n'
+                f'"say" is one short line in {lang} that refuses, checks independently or ends the call, in the spirit of: {c["say"][job["lang"]]}')
+    return (f"Write {count} separate exchanges for a scam-awareness lesson, one for each line of this plan:\n{plan}\n\n{what}\n\n"
+            f"Write caller, listener, why and say in natural, everyday spoken {lang}, in its own script. Caller: one or two sentences. Listener: one sentence. Why: one or two sentences.\n"
+            "Make every exchange sound different: vary how it opens, the speaker and the details. Never reuse a sentence.\n"
             "Invent any organisation name. Never use a real company, bank or agency. No phone numbers, links or account numbers.\n"
-            'Reply with JSON only: {"caller": "...", "listener": "...", "why": "...", "say": "..."}')
+            'Reply with JSON only, one list: [{"caller": "...", "listener": "...", "why": "...", "say": "..."}, ...]')
+
+
+def objects(reply):
+    """Every complete exchange in a reply, even if the reply was cut off part way."""
+    return [o for o in (first_json(reply[m.start():]) for m in re.finditer(r"\{", reply)) if isinstance(o, dict)]
 
 
 def grams(t):
@@ -50,18 +64,18 @@ def too_close(a, b, limit=0.55):
     return len(a & b) / max(1, len(a | b)) > limit
 
 
-def keep(spec, reply, seen, banned):
+def keep(spec, o, seen, banned):
     """Returns a clean row, or the reason it was thrown away."""
-    o = first_json(reply)
-    if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in ("caller", "listener", "why", "say")):
+    if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in FIELDS):
         return None, "bad_json"
-    row = {"lang": spec["lang"], "tactic": spec["tactic"], **{k: o[k].strip() for k in ("caller", "listener", "why", "say")}}
-    if not all(in_script(row[k], spec["lang"]) for k in ("caller", "listener", "why", "say")):
+    row = {"lang": spec["lang"], "tactic": spec["tactic"], **{k: o[k].strip() for k in FIELDS}}
+    if not all(in_script(row[k], spec["lang"]) for k in FIELDS):
         return None, "wrong_script"
-    text = " ".join(row[k] for k in ("caller", "listener", "why", "say"))
+    text = " ".join(row[k] for k in FIELDS)
     if REAL_ORGS.search(text):
         return None, "real_org"
-    if sum(c.isdigit() for c in text) > 8 or "http" in text or len(row["caller"]) > 400 or len(row["why"]) > 500:
+    # The app rejects coaching text with links or three digits in a row, so never teach it.
+    if re.search(r"https?:|www\.|\d{3,}", text) or len(row["caller"]) > 400 or len(row["why"]) > 500 or len(row["say"]) > 240:
         return None, "numbers_or_length"
     g = grams(row["caller"])
     if any(too_close(g, b) for b in banned):
@@ -76,25 +90,30 @@ def load(name):
     return [json.loads(x) for x in (HERE / name).read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def build(generate, limit=None, batch=16, out="train.jsonl"):
-    """generate: list of prompts -> list of replies."""
+def save(name, rows):
+    (HERE / name).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+
+
+def clean(replies):
+    """replies: list of (job, raw reply). Returns kept rows and a count of what was dropped and why."""
     banned = [grams(r["caller"]) for r in load("gold.jsonl")]
-    seen = {l: [] for l in LANG}
-    rows = [r for r in load("seeds.jsonl") if not any(too_close(grams(r["caller"]), b) for b in banned)]
-    lost = {}
-    todo = specs()[:limit]
-    for i in range(0, len(todo), batch):
-        part = todo[i:i + batch]
-        for s, reply in zip(part, generate([teacher_prompt(s) for s in part])):
-            row, reason = keep(s, reply, seen, banned)
+    seen = {l: [grams(r["caller"]) for r in load("seeds.jsonl") if r["lang"] == l] for l in LANG}
+    rows, lost = [], {}
+    for job, reply in replies:
+        for o in objects(reply):
+            row, reason = keep(job, o, seen, banned)
             if row:
                 rows.append(row)
             else:
                 lost[reason] = lost.get(reason, 0) + 1
-        print(f"{min(i + batch, len(todo))}/{len(todo)}  kept {len(rows)}  dropped {lost}", flush=True)
+    return rows, lost
+
+
+def split(share=0.08):
+    """Training and validation rows. A caller line never appears on both sides."""
+    rows = load("seeds.jsonl") + load("distilled.jsonl")
+    lines = sorted({r["caller"] for r in rows})
+    random.Random(7).shuffle(lines)
+    held = set(lines[:round(len(lines) * share)])
     random.Random(7).shuffle(rows)
-    (HERE / out).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
-    return rows
-
-
-assert parse_answer('{"tactic":"none","why":"a","say":"b"}')
+    return [r for r in rows if r["caller"] not in held], [r for r in rows if r["caller"] in held]

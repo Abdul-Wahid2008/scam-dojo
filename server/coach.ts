@@ -60,6 +60,8 @@ export async function localCoach(cfg: Config, turns: Turn[], points: GripPoint[]
     const res = await fetch(`${cfg.LOCAL_COACH_URL!.replace(/\/$/, '')}/v1/chat/completions`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(60000),
       body: JSON.stringify({ model: cfg.LOCAL_COACH_MODEL, temperature: 0.2, max_tokens: 300, response_format: { type: 'json_object' },
+        // llama-server lets Gemma 4 think out loud by default, which uses up the whole answer. The coach was trained to answer directly.
+        chat_template_kwargs: { enable_thinking: false },
         messages: [{ role: 'system', content: LOCAL_SYSTEM }, { role: 'user', content: localPrompt(lang, line.text, reply?.text ?? '') }] }),
     });
     if (!res.ok) throw new Error(`local coach answered ${res.status}`);
