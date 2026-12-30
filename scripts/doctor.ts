@@ -1,8 +1,7 @@
 /** Checks the key, every configured model and one real spoken line, before visitors arrive. */
 import { z } from 'zod';
 import { services } from '../server/ai.js';
-import { ask } from '../server/openrouter.js';
-import voices from '../server/voices.json' with { type: 'json' };
+import { TurnReplySchema, wav } from '../server/turnvoice.js';
 import { loadConfig } from '../server/config.js';
 import { actorPrompt, directionFor, OPEN_CUE } from '../server/prompts.js';
 import { LANGS } from '../shared/types.js';
@@ -31,12 +30,20 @@ for (const model of ai.voices) for (const lang of LANGS) {
     row(bytes > 0, `${model} speaks ${lang}`, `first sound ${first} ms, ${(bytes / 48000).toFixed(1)} s: ${said}`);
   } catch (e) { row(false, `${model} speaks ${lang}`, why(e)); }
 }
-if (ai.provider === 'openrouter') for (const model of cfg.TURN_MODELS) {
-  const t = Date.now(), sample = voices.Kore;
+// The microphone path: a spoken line made here goes to the model that listens, as a visitor's recording would.
+const LINES = { en: 'No, I will call my family first.', hi: 'नहीं, मैं पहले अपने परिवार से बात करूँगा।', te: 'వద్దు, ముందు మా ఇంట్లో వాళ్లతో మాట్లాడతాను.' };
+for (const lang of LANGS) {
   try {
-    const r = await ask(cfg, model, z.object({ heard: z.string() }), [{ role: 'system', content: 'Transcribe the recording as JSON.' }, { role: 'user', content: [{ type: 'input_audio', input_audio: { data: sample.mp3, format: 'mp3' } }] }], { maxTokens: 300, temperature: 0, signal: AbortSignal.timeout(20000) });
-    row(r.heard.length > 10, `${model} understands speech`, `${Date.now() - t} ms: ${r.heard}`);
-  } catch (e) { row(false, `${model} understands speech`, why(e)); }
+    const pieces: Uint8Array[] = []; let rate = 24000;
+    for (const model of cfg.SPEECH_MODELS) {
+      try { for await (const p of ai.turns.speak(model, LINES[lang], 'Kore', AbortSignal.timeout(20000))) { pieces.push(p.pcm); rate = p.rate; } } catch { continue; }
+      if (pieces.length) break;
+    }
+    if (!pieces.length) throw new Error('no speech model could make the test recording');
+    const t = Date.now();
+    const r = await ai.turns.write(cfg.TURN_MODELS[0], 'Transcribe the recording. Put the transcript in "heard" and the word ok in "say".', [{ role: 'visitor', wav: wav(Buffer.concat(pieces), rate) }], TurnReplySchema, AbortSignal.timeout(20000));
+    row(r.heard.length > 8, `${cfg.TURN_MODELS[0]} hears ${lang}`, `${Date.now() - t} ms, said "${LINES[lang]}", heard "${r.heard}"`);
+  } catch (e) { row(false, `${cfg.TURN_MODELS[0]} hears ${lang}`, why(e)); }
 }
 console.log(bad ? `\n${bad} check(s) failed. Remove failing models from .env, or use tap replies.` : '\nReady for visitors.');
 process.exit(bad ? 1 : 0);

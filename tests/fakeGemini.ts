@@ -6,13 +6,14 @@ import { WebSocketServer, type WebSocket } from 'ws';
 export interface Fake {
   url: string; close(): Promise<void>;
   /** Scammer lines, one per reply. */
-  lines: string[]; heard: string[]; steers: string[]; setups: Record<string, any>[]; history: any[]; texts: string[]; sockets: WebSocket[];
+  lines: string[]; heard: string[]; steers: string[]; setups: Record<string, any>[]; history: any[]; texts: string[]; sockets: WebSocket[]; spoken: string[]; turns: any[];
+  noLive: boolean;
   dropOnSteer: boolean; refuse: boolean; failJson: boolean; lateTranscript: boolean;
   json: (system: string, prompt: string) => unknown;
 }
 export async function fakeGemini(): Promise<Fake> {
   const f: Fake = {
-    url: '', close: async () => {}, lines: [], heard: [], steers: [], setups: [], history: [], texts: [], sockets: [], dropOnSteer: false, refuse: false, failJson: false, lateTranscript: false,
+    url: '', close: async () => {}, lines: [], heard: [], steers: [], setups: [], history: [], texts: [], sockets: [], spoken: [], turns: [], noLive: false, dropOnSteer: false, refuse: false, failJson: false, lateTranscript: false,
     json: (system, prompt) => {
       if (system.startsWith('You coach')) return { moments: [] };
       if (prompt.includes('Which tactics')) return { tactics: ['authority'] };
@@ -25,13 +26,22 @@ export async function fakeGemini(): Promise<Fake> {
     req.on('data', (c) => (body += c)).on('end', () => {
       if (f.failJson || f.refuse) { res.writeHead(503).end('{"error":{"code":503,"message":"down","status":"UNAVAILABLE"}}'); return; }
       const b = JSON.parse(body);
+      if (req.url!.includes('streamGenerateContent')) {
+        f.spoken.push(b.contents[0].parts[0].text);
+        const part = { inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.alloc(4800).toString('base64') } };
+        res.writeHead(200, { 'content-type': 'text/event-stream' }).end(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [part] } }] })}\n\n`); return;
+      }
+      if (b.systemInstruction.parts[0].text.startsWith('You are a voice actor')) {
+        f.turns.push(b.contents);
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify({ heard: f.heard.shift() ?? '', say: f.lines.shift() ?? 'ok' }) }] } }] })); return;
+      }
       const out = f.json(b.systemInstruction.parts[0].text, b.contents[0].parts[0].text);
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(out) }] }, finishReason: 'STOP' }] }));
     });
   });
   const wss = new WebSocketServer({ server: http });
   wss.on('connection', (ws) => {
-    if (f.refuse) { ws.close(1011, 'down'); return; }
+    if (f.refuse || f.noLive) { ws.close(1011, 'down'); return; }
     f.sockets.push(ws);
     let audio = false; // did the visitor speak in this turn?
     const send = (m: unknown) => ws.send(JSON.stringify(m));

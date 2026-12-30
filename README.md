@@ -14,7 +14,7 @@ npm start                 # open http://127.0.0.1:8080
 ```
 Without a key it still works in backup mode: tap replies, no microphone, no internet.
 
-With an OpenRouter key and no paid credit, the caller really speaks but you can only answer by typing: OpenRouter needs at least $0.50 of balance before it accepts microphone sound, and more for a live link. $5 covers a day of testing.
+A free Google key covers everything, within daily limits; Google may use free-tier audio to improve its products. With an OpenRouter key and no paid credit, the caller really speaks but you can only answer by typing: OpenRouter needs at least $0.50 of balance before it accepts microphone sound, and more for a live link. $5 covers a day of testing.
 
 ## How it works
 ```
@@ -55,4 +55,4 @@ Open `finetune/train_coach.ipynb` in Google Colab with a free T4 GPU. It measure
 ## Tests
 `npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use a stand-in for the AI services, so they prove the app's behaviour, not how convincing the AI is. `npm run doctor` tests the real models.
 
-See [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.
+See [docs/LAPTOP_TEST.md](docs/LAPTOP_TEST.md) for the first real test, [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.

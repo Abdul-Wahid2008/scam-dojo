@@ -15,6 +15,7 @@ WHO THE LISTENER PLAYS: ${card}
 
 HOW TO SPEAK
 - Speak only ${LANG_NAME[lang].english}, the way people really talk on the phone in India, from the very first word. Stay in it even if the listener switches.
+- Keep every name and fact in the scene exactly as given above.
 - One or two short sentences per turn, then stop and wait. React to what they actually said, and never repeat a line you already used.
 - ${mayAsk ? 'Now is the moment to ask for the four-digit code. Call it a code that suits your story, never a "practice code".' : 'Do not mention or ask for any code yet. Build your story first.'}
 
