@@ -1,4 +1,4 @@
-"""Packs the fine-tuning files into one Colab notebook, so there is only one file to upload.
+"""Packs the fine-tuning files into a single Colab notebook.
 
   python3 finetune/build_notebook.py          writes train_coach.ipynb
   python3 finetune/build_notebook.py --check  fails if the notebook is out of date
@@ -15,7 +15,7 @@ FILES = ["contract.py", "dataset.py", "evaluate.py", "cards.json", "seeds.jsonl"
 
 INTRO = """# Scam Dojo: fine-tune the coach
 We teach a small open model (Gemma 4 E4B) to name the trick in one exchange, explain it, and offer a line to say back, in Telugu, Hindi and English.
-**We never fine-tune the scammer.** A downloadable model trained to scam people is the one thing this project must not create.
+**We never fine-tune the scammer.** A downloadable model trained to scam people would be easy to misuse.
 
 1. **Runtime > Change runtime type > T4 GPU > Save.**
 2. **Runtime > Run all.** Say yes when it asks to use your Google Drive. That is where results are kept.
@@ -25,7 +25,7 @@ Everything it makes lands in the Drive folder **scam-dojo**."""
 
 SETUP = '''#@title 1. Set up (about 5 minutes)
 import os, shutil, subprocess, sys
-REHEARSE = os.environ.get('SCAM_DOJO_REHEARSE')  # used only by our own test, with a tiny model and no GPU
+REHEARSE = os.environ.get('SCAM_DOJO_REHEARSE')  # test run with a tiny model and no GPU
 if REHEARSE:
     WORK, SAVE = REHEARSE + '/work', REHEARSE + '/drive'
 else:
@@ -40,7 +40,7 @@ else:
     pip('datasets==5.2.0 huggingface_hub==2.8.0 tokenizers==0.23.3 safetensors==0.8.0 regex==2026.12.32 kernels==0.19.3 structlog==26.1.0 json5==0.18.0 cut_cross_entropy==25.1.1 sentencepiece==0.2.3 einops==0.8.2 diffusers==0.44.0 pyarrow>=21 certifi>=2026.10.19 protobuf nest-asyncio typer>=0.19,<0.29 pyyaml pydantic rich triton')
     pip('--no-deps ' + PINS)
     test = subprocess.run([sys.executable, '-c', 'import unsloth, trl, bitsandbytes'], capture_output=True, text=True)
-    assert test.returncode == 0, 'The libraries did not install properly. Send this message to Claude:\\n' + test.stderr[-1500:]
+    assert test.returncode == 0, 'The libraries did not install properly. The error was:\\n' + test.stderr[-1500:]
 os.makedirs(WORK, exist_ok=True); os.makedirs(SAVE, exist_ok=True); os.chdir(WORK)
 import base64, io, zipfile
 zipfile.ZipFile(io.BytesIO(base64.b64decode(BUNDLE))).extractall(WORK)
@@ -100,7 +100,7 @@ trainer = SFTTrainer(model=model, processing_class=text_tok, train_dataset=as_te
     output_dir=f'{SAVE}/checkpoints', seed=7, report_to='none'))
 trainer = train_on_responses_only(trainer, instruction_part='<|turn>user\\n', response_part='<|turn>model\\n')
 
-# Look at one training example before spending an hour: one <bos>, and only the coach's answer is learned.
+# Check one training example first: a single <bos>, and loss only on the coach's answer.
 one = trainer.train_dataset[0]
 learned = text_tok.decode([t for t in one['labels'] if t != -100])
 assert one['input_ids'].count(text_tok.bos_token_id) == 1, 'the start mark is missing or doubled'

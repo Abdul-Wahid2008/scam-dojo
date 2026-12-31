@@ -12,12 +12,12 @@ const Out = z.object({
   moments: z.array(z.object({ turnId: z.number(), quote: z.string(), tactic: z.enum(TACTIC_IDS), why: z.string(), say: z.string() })).max(3),
 });
 const SCRIPT: Record<Lang, RegExp> = { en: /[A-Za-z]/g, hi: /[\u0900-\u097f]/g, te: /[\u0c00-\u0c7f]/g };
-/** Guards against an answer in the wrong language. */
+/** True if at least 70% of the letters are in the language's script. */
 export function inScript(text: string, lang: Lang): boolean {
   const letters = text.match(/[\p{L}\p{M}]/gu)?.length ?? 0;
   return letters > 0 && (text.match(SCRIPT[lang])?.length ?? 0) / letters >= 0.7;
 }
-/** Numbers and links are where a made-up fact does most harm, so coaching text may contain neither. */
+/** Coaching text may not contain links or long numbers, since the model could have made them up. */
 const looksInvented = (s: string) => /https?:|www\.|\d{3,}/i.test(s);
 
 export function checkMoments(raw: z.infer<typeof Out>['moments'], turns: Turn[], lang: Lang): Moment[] {
@@ -46,12 +46,12 @@ export async function geminiCoach(gen: Generate, turns: Turn[], points: GripPoin
   return checkMoments(out.moments, turns, lang);
 }
 
-/** Same contract as finetune/contract.py. Change both together. */
+/** Keep in sync with finetune/contract.py. */
 export const LOCAL_SYSTEM = 'You are a scam-awareness coach. Read one exchange from a practice call. Reply with JSON only: {"tactic": one of authority|fear|urgency|isolation|fake_proof|helper|small_yes|block_checks|emotion|the_ask|none, "why": one or two plain sentences, "say": one short line the listener can say aloud}. Write "why" and "say" in the requested language.';
 export const localPrompt = (lang: Lang, caller: string, listener: string) => `Language: ${LANG_NAME[lang].english}\nCaller: ${caller}\nListener: ${listener || '(silent)'}`;
 const LocalOut = z.object({ tactic: z.enum([...TACTIC_IDS, 'none']), why: z.string(), say: z.string() });
 
-/** The fine-tuned coach. Code picks the moments; the model explains each exchange. */
+/** Fine-tuned coach. The moments come from cardMoments; the model explains each one. */
 export async function localCoach(cfg: Config, turns: Turn[], points: GripPoint[], lang: Lang): Promise<Moment[]> {
   const picks = cardMoments(turns, points, lang);
   const raw = await Promise.all(picks.map(async (p) => {

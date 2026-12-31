@@ -1,4 +1,4 @@
-/** Checks the key, every configured model and one real spoken line, before visitors arrive. */
+/** Checks the key, each configured model and speech in each language. */
 import { z } from 'zod';
 import { services } from '../server/ai.js';
 import { ask } from '../server/openrouter.js';

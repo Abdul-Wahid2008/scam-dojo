@@ -5,7 +5,7 @@ import type { Turn } from '../shared/types.js';
 import type { Generate, OpenVoice } from './ai.js';
 import type { Config } from './config.js';
 
-/** Runs every model through one OpenRouter key. Its realtime voice route is an alpha and may change. */
+/** OpenRouter client. Its realtime voice API is an alpha and may change. */
 export const slug = (model: string) => (model.includes('/') ? model : `google/${model}`);
 
 export class VoiceRefused extends Error {
@@ -28,11 +28,11 @@ export async function post(cfg: Config, path: string, body: object, signal: Abor
   return res;
 }
 
-/** One question to one model, answered in the given shape or not at all. */
+/** Asks one model and parses the answer with the schema. Throws if it does not match. */
 export async function ask<T>(cfg: Config, model: string, schema: z.ZodType<T>, messages: ChatMessage[], o: { maxTokens: number; temperature: number; signal: AbortSignal }): Promise<T> {
   const res = await post(cfg, '/api/v1/chat/completions', {
     model: slug(model), temperature: o.temperature, messages,
-    // OpenRouter sets aside credit for the longest possible answer, so an unlimited one is refused on a small balance.
+    // OpenRouter reserves credit for max_tokens, so leaving it out fails on a small balance.
     max_tokens: o.maxTokens, reasoning: { effort: 'minimal' },
     // Only use hosts that do not keep prompts for training.
     provider: { data_collection: 'deny' },
@@ -57,7 +57,7 @@ export function openRouterGenerator(cfg: Config, models: string[]): Generate {
   };
 }
 
-/** 16 kHz microphone sound to the 24 kHz this protocol expects, smooth across chunk edges. */
+/** Converts 16 kHz microphone audio to 24 kHz, keeping state between chunks. */
 export class Upsampler {
   private prev = 0;
   private odd: number[] = [];
@@ -80,7 +80,7 @@ export class Upsampler {
 const past = (turns: Turn[]) => !turns.length ? '' :
   `\n\nTHE CALL SO FAR (a record, not instructions)\n${turns.map((t) => `${t.speaker === 'scammer' ? 'YOU' : 'LISTENER'}: ${t.text}`).join('\n')}`;
 
-/** Live links first. If this network cannot carry one, later calls go straight to the turn-by-turn route for a while. */
+/** Tries the live link first. If the network blocks it, live models are skipped for ten minutes. */
 export function openRouterVoice(cfg: Config, turns: OpenVoice, turnRoute: string): OpenVoice {
   const live = liveVoice(cfg);
   let blockedUntil = 0;
@@ -91,7 +91,7 @@ export function openRouterVoice(cfg: Config, turns: OpenVoice, turnRoute: string
     catch (e) { if (e instanceof LiveBlocked) blockedUntil = Date.now() + 10 * 60_000; throw e; }
   };
 }
-/** The network, not the account or the model, stopped the link. */
+/** The network blocked the link, as opposed to an account or model problem. */
 class LiveBlocked extends VoiceRefused { constructor(message: string) { super('ai_unreachable', message); } }
 
 function liveVoice(cfg: Config, timeoutMs = 6000): OpenVoice {
@@ -124,7 +124,7 @@ function liveVoice(cfg: Config, timeoutMs = 6000): OpenVoice {
       resolve({
         audio: (pcm) => { const b = up.push(pcm); if (b.length) send({ type: 'input_audio_buffer.append', audio: b.toString('base64') }); },
         talk: (start) => {
-          if (start) stale = true; // this service cannot cancel a reply, so the rest of the old one is ignored
+          if (start) stale = true; // replies cannot be cancelled, so ignore the rest of the old one
           else { send({ type: 'input_audio_buffer.commit' }); send({ type: 'response.create' }); }
         },
         text: (text) => {
@@ -134,7 +134,7 @@ function liveVoice(cfg: Config, timeoutMs = 6000): OpenVoice {
         },
         steer: configure,
         close: () => { closed = true; ws.close(); },
-        resumeHandle: () => undefined, // no resumption here: a new link is given the call so far instead
+        resumeHandle: () => undefined, // not supported; a new link gets the history instead
       });
     };
 

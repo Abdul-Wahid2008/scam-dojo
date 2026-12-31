@@ -12,7 +12,7 @@ export function makeClient(cfg: Config): GoogleGenAI {
 
 export type Generate = <T>(schema: z.ZodType<T>, system: string, prompt: string, timeoutMs: number) => Promise<T>;
 
-/** Structured generation that walks down the model list and never returns unvalidated output. */
+/** Tries each model in order and returns the first answer that matches the schema. */
 export function generator(ai: GoogleGenAI, models: string[]): Generate {
   return async (schema, system, prompt, timeoutMs) => {
     const deadline = Date.now() + timeoutMs;
@@ -46,7 +46,7 @@ export interface VoiceEvents {
   heard(text: string): void;
   spoke(text: string): void;
   turnEnd(interrupted: boolean): void;
-  /** The reason is given when trying again cannot help. */
+  /** reason is set when retrying will not help. */
   closed(reason?: string): void;
   goAway(): void;
 }
@@ -56,7 +56,7 @@ export interface VoiceLink {
   text(text: string): void;
   steer(system: string): void;
   close(): void;
-  /** Token that lets a new connection carry on this one. */
+  /** Token for resuming this session on a new connection. */
   resumeHandle(): string | undefined;
 }
 export interface VoiceOptions {

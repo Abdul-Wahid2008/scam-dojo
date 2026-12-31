@@ -1,5 +1,5 @@
 # Scam Dojo
-A flight simulator for scam calls. You answer a live call from an AI scammer in Telugu, Hindi or English. It adapts to what you say. Afterwards you see the exact moment you were hooked, why it worked, what to say instead, and you try again from that moment.
+Scam Dojo lets you practise handling scam calls. You answer a live call from an AI scammer in Telugu, Hindi or English, and it responds to what you say. Afterwards you see the moment you were hooked, why it worked and what to say instead, and you can try again from there.
 
 It runs on one laptop, for one visitor at a time, with a second screen for the crowd.
 
@@ -47,12 +47,12 @@ With an OpenRouter key and no paid credit, the caller really speaks but you can 
 
 The voice actor has two routes. The live link is one speech-to-speech model. If it cannot open, the call carries on turn by turn: one model listens and writes the next line, the line is checked, and a speech model says it. In a small test in December 2026 (14 typed replies in three languages, free speech model) the second route began speaking roughly 1.3 to 1.5 seconds after the reply.
 
-The AI labels what happened; it never sets the score. That keeps the meter repeatable and testable.
+The AI only labels each turn. The score comes from fixed weights in `shared/grip.ts`, so the same labels always give the same score.
 
 ## Fine-tuning
-We fine-tune the coach and never the scammer. Upload one file, `finetune/train_coach.ipynb`, to Google Colab, pick a free T4 GPU and choose Run all. It scores the untouched model, trains, and compares both on 99 hand-written exchanges the model never saw. Results go to the Drive folder `scam-dojo`, and a disconnected run carries on where it stopped.
+Only the coach is fine-tuned, not the scammer. Upload one file, `finetune/train_coach.ipynb`, to Google Colab, pick a free T4 GPU and choose Run all. It scores the untouched model, trains, and compares both on 99 test exchanges the model never saw, written by the project's AI assistant. Results go to the Drive folder `scam-dojo`, and a disconnected run carries on where it stopped.
 
-- **Data.** Gemma 4 31B wrote 780 exchanges in three languages (`finetune/generate.py`), added to 135 hand-written ones. It is told which trick to use and given our checked card, so the labels are right by construction. Gemma 4 E4B then learns to name the trick without being told.
+- **Data.** Gemma 4 31B wrote 780 exchanges in three languages (`finetune/generate.py`), added to 135 taken from the app's own scripted calls. It is told which trick to use and given the matching card, so the labels are known in advance. Gemma 4 E4B then learns to name the trick without being told.
 - **Untouched model.** Gemma 4 E4B (Q4_K_M, llama.cpp) named the right trick in 79 of the 99 exchanges on 30 December 2026, and called 4 of 9 genuine calls a trick (`finetune/baseline_llamacpp.json`). The notebook measures it again on its own GPU before training, and that run is the fair comparison.
 - **Changing a file in `finetune/`?** Run `python3 finetune/build_notebook.py` afterwards. The notebook carries a copy of the files, and the tests fail if it is out of date.
 
@@ -63,6 +63,6 @@ llama-server -m gemma-4-E4B-it-Q4_K_M.gguf --lora coach-lora.gguf --port 8090 -c
 ```
 
 ## Tests
-`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use a stand-in for the AI services, so they prove the app's behaviour, not how convincing the AI is. `npm run doctor` tests the real models.
+`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use fake AI services, so they check the app itself and not the quality of the AI. `npm run doctor` tests the real models.
 
 See [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.

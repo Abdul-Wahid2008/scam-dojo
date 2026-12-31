@@ -1,8 +1,7 @@
 """Builds training data by context distillation.
 
-The teacher (Gemma 4 31B, the larger sibling of the model we train) is told which tactic to write and given its checked
-card, so every label is true by construction. The small student later has to name the tactic from the exchange alone.
-No visitor's call is ever used.
+The teacher (Gemma 4 31B) is told which tactic to write and given its card, so the label is known in advance.
+The student (Gemma 4 E4B) has to name the tactic from the exchange alone. Visitors' calls are not used.
 """
 import json
 import random
@@ -65,7 +64,7 @@ def too_close(a, b, limit=0.55):
 
 
 def keep(spec, o, seen, banned):
-    """Returns a clean row, or the reason it was thrown away."""
+    """Returns (row, None), or (None, reason) if the row is dropped."""
     if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in FIELDS):
         return None, "bad_json"
     row = {"lang": spec["lang"], "tactic": spec["tactic"], **{k: o[k].strip() for k in FIELDS}}
@@ -74,7 +73,7 @@ def keep(spec, o, seen, banned):
     text = " ".join(row[k] for k in FIELDS)
     if REAL_ORGS.search(text):
         return None, "real_org"
-    # The app rejects coaching text with links or three digits in a row, so never teach it. A caller may quote a short made-up file number.
+    # The app rejects coaching text with links or three digits in a row. A caller may quote a short made-up file number.
     if (re.search(r"https?:|www\.", text) or re.search(r"\d{3,}", row["why"] + row["say"]) or re.search(r"\d{6,}", row["caller"] + row["listener"])
             or len(row["caller"]) > 400 or len(row["why"]) > 500 or len(row["say"]) > 240):
         return None, "numbers_or_length"

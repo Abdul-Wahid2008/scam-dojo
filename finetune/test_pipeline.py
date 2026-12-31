@@ -1,4 +1,4 @@
-"""Checks the data and scoring code with pretend models. Needs no GPU: python3 test_pipeline.py"""
+"""Checks the data and scoring code with fake models, no GPU needed. Run: python3 test_pipeline.py"""
 import json
 import subprocess
 import sys

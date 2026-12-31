@@ -5,7 +5,7 @@ import type { Ending, Lang, Move, ScenarioId, Turn } from './types.js';
 export type ReplyKind = 'comply' | 'hesitate' | 'resist';
 export interface Choice { kind: ReplyKind; text: string }
 
-/** A full call with no network: pre-written lines, the same meter and the same debrief as a live call. */
+/** Offline call with pre-written lines. Uses the same meter and debrief as a live call. */
 export class BackupCall {
   readonly turns: Turn[] = [];
   readonly meter: GripMeter;
@@ -31,7 +31,7 @@ export class BackupCall {
     this.turns.push(turn);
     this.meter.pressure(turn.id, tactics);
   }
-  /** Order changes by stage so the safe answer is never always in the same place. */
+  /** The order changes by stage so the safe answer moves around. */
   choices(): Choice[] {
     if (this.ending) return [];
     const s = this.script.stages[this.stage];
@@ -72,7 +72,7 @@ export class BackupCall {
   hangup(): void { this.ending ??= 'hung_up'; }
 }
 
-/** Everything up to and including the scammer line that came before the hooked reply. */
+/** Turns up to and including the scammer line before the hooked reply. */
 export function rewind(turns: Turn[], points: GripMeter['points'], turnId: number) {
   const at = turns.findIndex((t) => t.id === turnId);
   const cut = at < 0 ? turns.length : turns[at].speaker === 'visitor' ? at : at + 1;

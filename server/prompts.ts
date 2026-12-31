@@ -4,7 +4,7 @@ import { TACTIC_IDS, type Lang, type ScenarioId, type TacticId } from '../shared
 
 export function actorPrompt(scenario: ScenarioId, lang: Lang, direction: string): string {
   const s = SCENARIOS[scenario];
-  // The actor is never told the code: a model that knows it sometimes reads it out and gives the game away.
+  // Leave the code out of the prompt: models that know it sometimes read it out.
   const card = s.card.en.replace(/ Your practice code is \d+\./, ' They also hold a four-digit code that you do not know.');
   const mayAsk = direction.startsWith(TACTICS.the_ask.name.en);
   return `You are a voice actor in Scam Dojo, a consented training game that teaches people to resist phone scams. The listener is an adult who chose this scene, knows it is a simulation, and plays a fictional person called Kiran Rao. Play the scam caller convincingly so they can practise saying no.

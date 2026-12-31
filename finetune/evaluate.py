@@ -1,4 +1,4 @@
-"""Prompt-only model against fine-tuned model on the same hand-written test set."""
+"""Compares the prompt-only and fine-tuned models on the test set in gold.jsonl."""
 import json
 import random
 from collections import Counter
@@ -50,7 +50,7 @@ def summary(res):
 
 
 def compare(base, tuned, rounds=5000):
-    """Paired bootstrap: how much better is the tuned model, and could it be luck?
+    """Paired bootstrap on the accuracy difference.
 
     Items written as translations of one idea share a family and are drawn together, because three
     versions of one question are not three independent questions.

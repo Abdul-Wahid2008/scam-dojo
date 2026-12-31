@@ -9,7 +9,7 @@ import type { Director } from './director.js';
 import { actorPrompt, directionFor, FIX_DIRECTION, OPEN_CUE, QUIT_DIRECTION, RETRY_CUE } from './prompts.js';
 
 export interface PastCall { lang: Lang; scenario: ScenarioId; turns: Turn[]; points: GripPoint[]; at: number }
-/** Finished calls, kept in memory for ten minutes so a retry can start from them. Nothing touches the disk. */
+/** Finished calls, kept in memory for ten minutes for retries. Never written to disk. */
 export class PastCalls {
   private map = new Map<string, PastCall>();
   constructor(private ttlMs = 10 * 60_000) {}
@@ -113,7 +113,7 @@ export class Call {
     if (this.ended || this.reconnecting) return;
     if (reason === 'no_credit' || reason === 'no_access') { this.d.send({ t: 'error', code: reason }); await this.end('dropped'); return; }
     this.reconnecting = true;
-    // If the link dropped right after a mid-call instruction, this model does not accept them. Carry on without.
+    // A drop right after a steer probably means the model does not support it, so turn steering off.
     if (this.steeredAt && Date.now() - this.steeredAt < 4000) { this.steering = false; this.d.log('steering_off'); }
     const handle = this.link?.resumeHandle();
     this.closeScammerTurn();
@@ -134,7 +134,7 @@ export class Call {
     if (!this.ended) { this.d.send({ t: 'error', code: 'ai_unreachable' }); await this.end('dropped'); }
   }
 
-  // ---- from the browser
+  // Input from the browser
   audio(pcm: Buffer) { if (!this.ended && !this.reconnecting) this.link?.audio(pcm); }
   talk(on: boolean) {
     if (this.ended || this.o.mode !== 'hold') return;
@@ -152,7 +152,7 @@ export class Call {
     this.onHeard(text);
     if (this.ended) return;
     this.replyStarted = Date.now();
-    // Brackets mark stage directions, so a visitor may not type them. Only the redacted text leaves the server.
+    // Round brackets are reserved for stage directions, so strip them from typed text.
     this.link?.text(redact(text).text.replace(/[()]/g, ' '));
     this.closeVisitorTurn();
   }
@@ -164,7 +164,7 @@ export class Call {
     this.point(this.meter.spot(line.id));
   }
 
-  // ---- from the voice model
+  // Events from the voice model
   private onAudio(pcm: Buffer) {
     if (this.ended || this.scammer?.cut) return;
     if (this.replyStarted) { this.latencies.push(Date.now() - this.replyStarted); this.replyStarted = 0; }
@@ -175,7 +175,7 @@ export class Call {
     if (this.ended) return;
     if (!this.visitor || this.visitor.closed && !this.scammer) this.visitor = this.openVisitor(this.nextId++);
     else if (this.visitor.closed && this.scammer && this.visitor.turn.id < this.scammer.turn.id - 1)
-      this.visitor = this.openVisitor(this.scammer.turn.id - 0.5); // transcript arrived after the reply had begun
+      this.visitor = this.openVisitor(this.scammer.turn.id - 0.5); // late transcript, goes before the current reply
     const v = this.visitor;
     v.raw += text;
     v.heardAt = Date.now();
@@ -224,7 +224,7 @@ export class Call {
     if (this.renewSoon) { this.renewSoon = false; const old = this.link; void this.recover().finally(() => { if (old !== this.link) old?.close(); }); }
   }
 
-  // ---- turns become labels, labels become the meter
+  // Closing, labelling and scoring turns
   private closeScammerTurn() {
     const s = this.scammer;
     this.scammer = undefined;
@@ -239,7 +239,7 @@ export class Call {
   }
   private closeVisitorTurn() {
     const v = this.visitor;
-    // An empty turn stays open: the transcript often arrives after the reply has started.
+    // Keep an empty turn open, its transcript may still arrive.
     if (!v || v.closed || !v.turn.text) return;
     v.closed = true;
     this.d.send({ t: 'turn', turn: v.turn, final: true });
@@ -255,7 +255,7 @@ export class Call {
     }));
   }
   private spoken() { return this.turns.filter((t) => t.text); }
-  /** Waits for the last pieces of a transcript so a reply is labelled whole. */
+  /** Waits for the rest of the transcript before labelling. */
   private async settled(v: { heardAt: number }) {
     for (let i = 0; i < 6 && Date.now() - v.heardAt < 400; i++) await new Promise((r) => setTimeout(r, 120));
   }
@@ -281,7 +281,7 @@ export class Call {
     const turns = this.spoken();
     const final: Ending = ending !== 'gave_secret' && turns.some((t) => t.move === 'gave_secret') ? 'gave_secret' : ending;
     let ai: Moment[] | undefined;
-    // Someone who asked to stop gets a short, calm ending from checked text, not more AI.
+    // After a safety stop, use only the card text.
     if (final !== 'safety_stop' && turns.some((t) => t.speaker === 'visitor'))
       for (const coach of this.d.coach) {
         try { ai = await coach(turns, this.meter.points, this.o.lang); if (ai.length) break; } catch { this.d.log('coach_failed'); }
@@ -291,6 +291,6 @@ export class Call {
     const sorted = [...this.latencies].sort((a, b) => a - b);
     this.d.log('call_done', { ending: final, seconds: Math.round((Date.now() - this.started) / 1000), turns: turns.length, coach: ai?.length ? 'ai' : 'cards', replyMedianMs: sorted[Math.floor(sorted.length / 2)] ?? null, replies: sorted.length });
   }
-  /** The browser went away: stop spending at once. */
+  /** The browser disconnected. */
   abandon() { if (this.ended) return; this.ended = true; clearTimeout(this.clock); this.link?.close(); this.d.log('abandoned'); }
 }

@@ -50,7 +50,7 @@ export interface Debrief {
 }
 export type Belt = 'white' | 'yellow' | 'green' | 'black';
 
-// ---- Wire protocol (browser <-> our server). Audio travels as binary frames.
+// Messages between browser and server. Audio is sent as binary frames.
 export type ClientMsg =
   | { t: 'start'; pin?: string; lang: Lang; scenario: ScenarioId; mode: 'hold' | 'open'; adult: true; consent: true; retry?: { callId: string; turnId: number } }
   | { t: 'talk'; on: boolean }

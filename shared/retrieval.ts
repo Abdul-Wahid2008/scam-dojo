@@ -2,8 +2,8 @@ import { TACTICS } from './tactics.js';
 import { TACTIC_IDS, type TacticId } from './types.js';
 
 /**
- * BM25 over words and 3-character pieces. The pieces matter: Telugu and Hindi add endings to words,
- * so "కోడ్‌ని" still has to find the card that says "కోడ్".
+ * BM25 over words and 3-character pieces. Telugu and Hindi add endings to words, so the pieces let
+ * "కోడ్‌ని" match a card that says "కోడ్".
  */
 export function terms(text: string): string[] {
   const words = text.normalize('NFC').toLowerCase().replace(/[\u200c\u200d]/g, '').match(/[\p{L}\p{M}\d]+/gu) ?? [];
@@ -49,14 +49,14 @@ export function searchTactics(query: string, k = 3): Hit[] {
     .slice(0, k);
 }
 
-/** Candidates for the scammer's next move: what the visitor just said, then the scenario's arc, skipping recent repeats. */
+/** Candidate tactics for the next line: matches for the visitor's reply, then the scenario's arc, minus recent ones. */
 export function nextTactics(visitorLine: string, arc: TacticId[], used: TacticId[], k = 3): TacticId[] {
   const recent = new Set(used.slice(-2));
   const hits = searchTactics(visitorLine, 5).map((h) => h.id);
   const fresh = arc.filter((t) => !used.includes(t));
   const asked = used.filter((t) => t === 'the_ask').length;
   const pool = [...new Set([...hits.slice(0, 2), ...fresh, ...hits, ...arc])].filter((t) => !recent.has(t));
-  // Never jump to the ask before the listener has been worked on; afterwards let it return.
+  // the_ask needs three other tactics first, and is used at most three times.
   const ready = new Set(used).size >= 3;
   const out = pool.filter((t) => t !== 'the_ask' || (ready && asked < 3)).slice(0, k);
   if (ready && asked === 0 && fresh.length <= 2 && !out.includes('the_ask')) out[out.length - 1] = 'the_ask';

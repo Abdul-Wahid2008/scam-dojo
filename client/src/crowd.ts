@@ -1,6 +1,6 @@
 import type { Debrief, Lang, ScenarioId, Turn } from '../../shared/types.js';
 
-/** What the crowd window shows. Sent between two windows of one browser, so it works with no network. */
+/** State of the crowd window, sent between two windows of the same browser. */
 export interface CrowdState {
   phase: 'idle' | 'ringing' | 'call' | 'debrief';
   lang: Lang; scenario: ScenarioId; grip: number; turns: Turn[]; talking: boolean; debrief: Debrief | null;
