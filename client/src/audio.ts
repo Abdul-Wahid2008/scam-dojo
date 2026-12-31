@@ -57,10 +57,12 @@ export class Speaker {
   close() { this.flush(); clearInterval(this.beeps); void this.ctx.close(); }
 }
 
+const deviceVoice = (lang: Lang) => window.speechSynthesis?.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+export const deviceSpeaks = (lang: Lang) => !!deviceVoice(lang);
 /** Backup mode: reads lines with the device's own voice, if it has one for the language. */
 export function sayWithDevice(text: string, lang: Lang, done: () => void): boolean {
   const synth = window.speechSynthesis;
-  const voice = synth?.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+  const voice = deviceVoice(lang);
   if (!voice) return false;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);

@@ -47,16 +47,24 @@ await page.waitForTimeout(700); await page.locator('.spot').click();
 await say('Oh no, what should I do?', 'clear your name'); await page.waitForTimeout(900); await shot(crowd, '05-crowd-call');
 fake.heard.push('It is 7315'); await page.keyboard.down('Space'); await page.waitForTimeout(350); await page.keyboard.up('Space');
 await page.locator('.debrief').waitFor({ timeout: 15000 }); await page.waitForTimeout(900);
-assert.match(await page.locator('.moment .mine').innerText(), /7315/);
+// The replay plays by itself, stops at the hooked reply, and the crowd window follows it.
+await page.locator('.instead').waitFor({ timeout: 25000 }); await page.waitForTimeout(2000);
+assert.match(await page.locator('.exchange mark').innerText(), /four-digit code/);
+assert.match(await crowd.locator('.exchange .mine').innerText(), /7315/);
+assert.ok(await page.locator('.hear').isVisible(), 'the caller can be heard again');
+await page.locator('.hear').click();
+await page.locator('#scrub').press('Home'); assert.match(await page.locator('.exchange .theirs').innerText(), /Veer Rathod/);
+await page.locator('.tohook').click(); await page.waitForTimeout(1500);
+assert.match(await page.locator('.exchange .mine').innerText(), /7315/);
 assert.equal(await page.locator('.lessons article').count(), 2);
 await page.screenshot({ path: `${shots}/06-debrief.png`, fullPage: true }); await shot(crowd, '07-crowd-end');
 fake.lines = ['Come on, just the four digits.'];
-await page.locator('.red').click(); await page.locator('.said .theirs', { hasText: 'four digits' }).waitFor();
+await page.locator('.retry').click(); await page.locator('.said .theirs', { hasText: 'four digits' }).waitFor();
 assert.equal(fake.history.length, 1, 'retry carries the earlier conversation');
 await page.locator('.hang').click(); await page.locator('.debrief').waitFor(); await page.waitForTimeout(300);
 
 // AI unavailable: a backup call is offered and works offline.
-await page.locator('.moment .quiet').click();
+await page.locator('.again').click();
 fake.refuse = true;
 await page.locator('.setup .big').click(); await page.locator('#agree').check(); await page.locator('.green').click();
 await page.getByText('The AI voice could not be reached').waitFor({ timeout: 30000 }); await shot(page, '08-offline');

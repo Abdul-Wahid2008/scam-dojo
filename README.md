@@ -39,6 +39,8 @@ A free Google key covers everything, within daily limits; Google may use free-ti
 | Calls, character cards, backup lines | `shared/scenarios.ts` |
 | Retrieval (BM25 over words and character pieces) | `shared/retrieval.ts` |
 | Grip meter and belts | `shared/grip.ts` |
+| Replay: steps, what-if, comparing two tries | `shared/replay.ts`, `client/src/Replay.tsx` |
+| Telephone cord drawing | `client/src/coil.ts` |
 | Safety filters | `shared/safety.ts` |
 | Voice link, reconnecting | `server/ai.ts` (Google), `server/openrouter.ts`, `server/call.ts` |
 | Second voice route, for networks that block live links | `server/turnvoice.ts` |
@@ -46,6 +48,8 @@ A free Google key covers everything, within daily limits; Google may use free-ti
 | Fine-tuning and evaluation | `finetune/` |
 
 The voice actor has two routes. The live link is one speech-to-speech model. If it cannot open, the call carries on turn by turn: one model listens and writes the next line, the line is checked, and a speech model says it. In a small test in December 2026 (14 typed replies in three languages, free speech model) the second route began speaking roughly 1.3 to 1.5 seconds after the reply.
+
+After the call, the conversation is drawn as a telephone cord that climbs and tightens as the caller's grip rises. The replay stops at the reply that hooked you and shows what a refusal would have scored there. You can step to any reply and try again from it; the first try stays on screen for comparison. In live calls you can replay the caller's lines. That audio stays in the browser's memory, and the visitor's voice is not kept.
 
 The AI only labels each turn. The score comes from fixed weights in `shared/grip.ts`, so the same labels always give the same score.
 

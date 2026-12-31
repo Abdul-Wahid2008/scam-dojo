@@ -1,6 +1,8 @@
-import type { Belt, Ending, Lang } from '../../shared/types.js';
+import type { Belt, Ending, Lang, Move } from '../../shared/types.js';
 
 const en = {
+  replay: 'Replay the call', pause: 'Pause', step: 'Step through the call', toHook: 'Go to the hooked moment', hear: 'Hear this line again', firstTry: 'First try', ifSaid: 'If you had said', ifNote: 'the same rules would put the grip at',
+  better: 'This time you broke their grip', axisHigh: 'They have you', axisLow: 'You are in control', sample: 'Watch a sample replay', sampleTag: 'Sample call, pre-written',
   pitch: 'Practise saying no before a real scammer rings.',
   how: 'An AI plays the scammer. You play Kiran Rao. Afterwards you see the exact moment you were hooked, and try it again.',
   pickLang: 'Language', pickCall: 'Which call will you take?', pickVoice: 'How will you reply?',
@@ -32,6 +34,8 @@ const en = {
 };
 type Words = typeof en;
 const hi: Words = {
+  replay: 'कॉल फिर से देखें', pause: 'रोकें', step: 'कॉल को एक-एक क़दम देखें', toHook: 'फँसने वाले पल पर जाएँ', hear: 'यह बात फिर सुनें', firstTry: 'पहली कोशिश', ifSaid: 'अगर आप कहते', ifNote: 'तो इन्हीं नियमों से पकड़ इतनी होती:',
+  better: 'इस बार आपने पकड़ तोड़ दी', axisHigh: 'आप उनकी पकड़ में', axisLow: 'कमान आपके हाथ में', sample: 'नमूना रीप्ले देखें', sampleTag: 'नमूना कॉल, पहले से लिखी हुई',
   pitch: 'असली ठग के फ़ोन से पहले, ना कहने का अभ्यास कीजिए।',
   how: 'ठग की भूमिका AI निभाता है, आप किरण राव बनते हैं। बाद में आप वही पल देखेंगे जहाँ आप फँसे, और उसे फिर से आज़माएँगे।',
   pickLang: 'भाषा', pickCall: 'कौन-सी कॉल लेंगे?', pickVoice: 'जवाब कैसे देंगे?',
@@ -62,6 +66,8 @@ const hi: Words = {
   err: { no_key: 'इस कंप्यूटर पर AI key नहीं लगी है।', busy: 'एक कॉल चल रही है। उसके ख़त्म होने तक रुकिए।', bad_pin: 'पिन ग़लत है। पाँच ग़लत कोशिशों के बाद एक मिनट रुकिए।', daily_cap: 'आज की लाइव कॉल की सीमा पूरी हो गई।', ai_unreachable: 'AI आवाज़ तक नहीं पहुँच पाए। इंटरनेट देखिए।', no_credit: 'AI खाते में क्रेडिट ख़त्म है। होस्ट को क्रेडिट जोड़ना होगा।', no_access: 'AI सेवा ने यह key स्वीकार नहीं की। होस्ट से कहिए।', bad_request: 'कॉल शुरू नहीं हुई। पेज दोबारा खोलिए।', retry_expired: 'वह कॉल मिटा दी गई है। नई कॉल शुरू कीजिए।', mic: 'माइक बंद है। ब्राउज़र में उसकी अनुमति दीजिए।' },
 };
 const te: Words = {
+  replay: 'కాల్‌ను మళ్లీ చూడండి', pause: 'ఆపండి', step: 'కాల్‌ను ఒక్కో అడుగు చూడండి', toHook: 'చిక్కుకున్న క్షణానికి వెళ్లండి', hear: 'ఈ మాట మళ్లీ వినండి', firstTry: 'మొదటి ప్రయత్నం', ifSaid: 'మీరు ఇలా అని ఉంటే', ifNote: 'ఇవే నియమాల ప్రకారం పట్టు ఇంత ఉండేది:',
+  better: 'ఈసారి మీరు వాళ్ల పట్టు విడిపించుకున్నారు', axisHigh: 'మీరు వాళ్ల పట్టులో', axisLow: 'అదుపు మీ చేతిలో', sample: 'నమూనా రీప్లే చూడండి', sampleTag: 'నమూనా కాల్, ముందే రాసినది',
   pitch: 'నిజమైన మోసగాడు ఫోన్ చేసేలోపే, వద్దని చెప్పడం ప్రాక్టీస్ చేయండి.',
   how: 'మోసగాడి పాత్ర AI పోషిస్తుంది, మీరు కిరణ్ రావు అవుతారు. తర్వాత మీరు చిక్కుకున్న ఆ క్షణాన్ని చూసి, మళ్లీ ప్రయత్నిస్తారు.',
   pickLang: 'భాష', pickCall: 'ఏ కాల్ తీసుకుంటారు?', pickVoice: 'ఎలా జవాబిస్తారు?',
@@ -104,4 +110,13 @@ export const ENDING: Record<Ending, Record<Lang, string>> = {
 export const BELT: Record<Belt, Record<Lang, string>> = {
   white: { en: 'White belt', hi: 'सफ़ेद बेल्ट', te: 'తెల్ల బెల్ట్' }, yellow: { en: 'Yellow belt', hi: 'पीली बेल्ट', te: 'పసుపు బెల్ట్' },
   green: { en: 'Green belt', hi: 'हरी बेल्ट', te: 'ఆకుపచ్చ బెల్ట్' }, black: { en: 'Black belt', hi: 'काली बेल्ट', te: 'నల్ల బెల్ట్' },
+};
+/** Labels for visitor moves in the replay. */
+export const MOVE: Record<Move, Record<Lang, string>> = {
+  gave_secret: { en: 'You gave the code', hi: 'आपने कोड दे दिया', te: 'మీరు కోడ్ చెప్పేశారు' },
+  complied: { en: 'You went along with it', hi: 'आपने बात मान ली', te: 'మీరు వాళ్లు చెప్పినట్టు చేశారు' },
+  engaged: { en: 'You kept talking', hi: 'आप बात करते रहे', te: 'మీరు మాట్లాడుతూనే ఉన్నారు' },
+  questioned: { en: 'You questioned it', hi: 'आपने सवाल किया', te: 'మీరు ప్రశ్నించారు' },
+  verified: { en: 'You checked for yourself', hi: 'आपने ख़ुद जाँच की', te: 'మీరే సరిచూసుకున్నారు' },
+  refused: { en: 'You refused', hi: 'आपने मना कर दिया', te: 'మీరు ఒప్పుకోలేదు' },
 };

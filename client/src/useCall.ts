@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackupCall, rewind, type Choice, type ReplyKind } from '../../shared/backup.js';
 import { buildDebrief, START_GRIP } from '../../shared/grip.js';
 import type { ClientMsg, Debrief, Ending, GripPoint, Lang, ScenarioId, ServerMsg, Turn } from '../../shared/types.js';
-import { hushDevice, Mic, sayWithDevice, Speaker } from './audio.js';
+import { deviceSpeaks, hushDevice, Mic, sayWithDevice, Speaker } from './audio.js';
 
 export type ReplyMode = 'hold' | 'open' | 'tap';
 export interface Setup { lang: Lang; scenario: ScenarioId; mode: ReplyMode; pin: string }
@@ -19,6 +19,9 @@ export function useCall() {
   const ws = useRef<WebSocket | null>(null), mic = useRef<Mic | null>(null), speaker = useRef<Speaker | null>(null);
   const backup = useRef<BackupCall | null>(null), setup = useRef<Setup | null>(null), callId = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Caller audio per line, for the replay. Kept in browser memory; the visitor's voice is not stored. */
+  const clips = useRef<{ byTurn: Map<number, ArrayBuffer[]>; loose: ArrayBuffer[]; now: number | null }>({ byTurn: new Map(), loose: [], now: null });
+  const listen = useRef<Speaker | null>(null);
   const past = useRef<{ turns: Turn[]; points: GripPoint[] }>({ turns: [], points: [] });
 
   const cleanUp = useCallback(() => {
@@ -26,6 +29,7 @@ export function useCall() {
     mic.current?.stop(); mic.current = null;
     speaker.current?.close(); speaker.current = null;
     timers.current.forEach(clearTimeout); timers.current = [];
+    listen.current?.close(); listen.current = null;
     hushDevice();
   }, []);
   useEffect(() => cleanUp, [cleanUp]);
@@ -62,7 +66,15 @@ export function useCall() {
   const startLive = useCallback(async (s: Setup, retry?: { callId: string; turnId: number }) => {
     cleanUp();
     setup.current = s; backup.current = null;
+    if (!retry) clips.current = { byTurn: new Map(), loose: [], now: null };
     setView({ ...EMPTY, phase: 'connecting', live: true });
+    // Audio can arrive before its text, so keep it in `loose` until the line has an id.
+    const keepClip = (turn: Turn, final: boolean) => {
+      const c = clips.current;
+      if (!turn.text) { c.byTurn.delete(turn.id); c.loose = []; c.now = null; return; } // do not replay a blocked line
+      if (!final && c.now !== turn.id) { c.byTurn.set(turn.id, c.loose); c.loose = []; c.now = turn.id; }
+      if (final && c.now === turn.id) c.now = null;
+    };
     const fail = (error: string) => { cleanUp(); patch({ phase: 'error', error }); };
     const sp = new Speaker(); speaker.current = sp;
     void sp.resume(); sp.ring();
@@ -79,13 +91,14 @@ export function useCall() {
     timers.current.push(setTimeout(() => setView((v) => { if (v.phase === 'connecting') { queueMicrotask(() => fail('ai_unreachable')); } return v; }), 25_000));
     const watch = setInterval(() => { if (speaker.current !== sp) return clearInterval(watch); patch((v) => (v.talking === sp.talking ? {} : { talking: sp.talking })); }, 120);
     sock.onmessage = (e) => {
-      if (e.data instanceof ArrayBuffer) { sp.push(e.data); return; }
+      if (e.data instanceof ArrayBuffer) { sp.push(e.data); const c = clips.current; if (c.now === null) c.loose.push(e.data); else c.byTurn.get(c.now)!.push(e.data); return; }
       const msg = JSON.parse(e.data as string) as ServerMsg;
       switch (msg.t) {
         case 'ready':
           callId.current = msg.callId; sp.startBeeps(); m.open = s.mode === 'open';
           patch({ phase: 'call', turns: msg.history, grip: msg.grip, endsAt: Date.now() + msg.maxSeconds * 1000 }); break;
         case 'turn':
+          if (msg.turn.speaker === 'scammer') keepClip(msg.turn, msg.final);
           patch((v) => ({ turns: [...v.turns.filter((t) => t.id !== msg.turn.id), ...(msg.turn.text ? [msg.turn] : [])].sort((a, b) => a.id - b.id) })); break;
         case 'grip': patch((v) => ({ grip: msg.point.value, points: [...v.points, msg.point] })); break;
         case 'flush': sp.flush(); break;
@@ -109,6 +122,22 @@ export function useCall() {
     if (s.mode === 'tap') startBackup(s, rewind(past.current.turns, past.current.points, turnId));
     else { const id = callId.current!; callId.current = null; void startLive(s, { callId: id, turnId }); }
   }, [startBackup, startLive]);
+  /** Loads a finished pre-written call to show the replay. */
+  const sample = useCallback((s: Setup) => {
+    cleanUp();
+    setup.current = { ...s, mode: 'tap' };
+    const c = new BackupCall(s.scenario, s.lang);
+    for (const k of ['comply', 'hesitate', 'comply', 'comply', 'comply'] as const) c.reply(k);
+    past.current = { turns: c.turns, points: c.meter.points };
+    setView({ ...EMPTY, phase: 'debrief', turns: c.turns, points: c.meter.points, grip: c.meter.value, ending: c.ending, debrief: buildDebrief(c.turns, c.meter, c.ending!, s.lang) });
+  }, [cleanUp]);
+  const canHear = useCallback((turn: Turn, lang: Lang) => setup.current?.mode === 'tap' ? deviceSpeaks(lang) : !!clips.current.byTurn.get(turn.id)?.length, []);
+  const hear = useCallback((turn: Turn, lang: Lang) => {
+    listen.current?.close(); listen.current = null;
+    if (setup.current?.mode === 'tap') { sayWithDevice(turn.text, lang, () => {}); return; }
+    const sp = new Speaker(); listen.current = sp;
+    void sp.resume(); clips.current.byTurn.get(turn.id)?.forEach((b) => sp.push(b));
+  }, []);
   const choose = useCallback((k: ReplyKind) => { const c = backup.current; if (!c) return; hushDevice(); c.reply(k); showBackup(c, true); }, [showBackup]);
   const hold = useCallback((on: boolean) => {
     if (!mic.current || !ws.current || mic.current.open === on) return;
@@ -129,5 +158,5 @@ export function useCall() {
   }, [cleanUp, showBackup, view.phase]);
   const reset = useCallback(() => { cleanUp(); backup.current = null; callId.current = null; past.current = { turns: [], points: [] }; setView(EMPTY); }, [cleanUp]);
   const fallBack = useCallback(() => startBackup(setup.current!), [startBackup]);
-  return { view, setup, start, retry, choose, hold, type, spot, hangup, reset, fallBack };
+  return { view, setup, start, retry, choose, hold, type, spot, hangup, reset, fallBack, sample, hear, canHear };
 }

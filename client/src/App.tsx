@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { lineBefore } from '../../shared/grip.js';
-import { LANG_NAME, PERSONA_NAME, SCENARIOS } from '../../shared/scenarios.js';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { TACTICS } from '../../shared/tactics.js';
+import { buildFrames, exchangeAt, ifRefused } from '../../shared/replay.js';
+import { LANG_NAME, PERSONA_NAME, SCENARIOS } from '../../shared/scenarios.js';
 import type { Lang, ScenarioId } from '../../shared/types.js';
-import { BeltPicture, Cord, Handset } from './Cord.js';
-import { answerCrowd, IDLE, shareWithCrowd } from './crowd.js';
+import { BeltPicture, Cord, HangingPhone } from './Cord.js';
+import { answerCrowd, IDLE, shareWithCrowd, type Tried } from './crowd.js';
+import { CallCord, Exchange, heatStyle, isHot, useReplay } from './Replay.js';
 import { useCall, type CallView, type ReplyMode, type Setup } from './useCall.js';
 import { BELT, ENDING, WORDS } from './words.js';
 
@@ -19,6 +20,8 @@ export function App() {
   const [step, setStep] = useState<'home' | 'consent'>('home');
   const call = useCall();
   const v = call.view;
+  const [first, setFirst] = useState<Tried | null>(null), [sampled, setSampled] = useState(false);
+  const [seen, setReplayStep] = useState<Step>({ at: 0, done: false });
 
   useEffect(() => {
     answerCrowd();
@@ -29,18 +32,19 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [v.phase, step]);
   useEffect(() => {
     const phase = v.phase === 'idle' || v.phase === 'error' ? (step === 'consent' ? 'ringing' : 'idle') : v.phase === 'connecting' ? 'ringing' : v.phase === 'debrief' ? 'debrief' : 'call';
-    shareWithCrowd({ ...IDLE, phase, lang: setup.lang, scenario: setup.scenario, grip: v.grip, turns: v.turns, talking: v.talking, debrief: v.debrief });
-  }, [v, setup.lang, setup.scenario, step]);
+    shareWithCrowd({ ...IDLE, phase, lang: setup.lang, scenario: setup.scenario, grip: v.grip, turns: v.turns, talking: v.talking, debrief: v.debrief, replay: phase === 'debrief' ? { points: v.points, first, ...seen } : null });
+  }, [v, setup.lang, setup.scenario, step, seen, first]);
 
-  const again = () => { call.reset(); setStep('home'); setSetup((s) => ({ ...s, mode: status.live ? (s.mode === 'tap' ? 'hold' : s.mode) : 'tap' })); };
+  const again = () => { call.reset(); setFirst(null); setSampled(false); setStep('home'); setSetup((s) => ({ ...s, mode: status.live ? (s.mode === 'tap' ? 'hold' : s.mode) : 'tap' })); };
   if (v.phase === 'connecting' || v.phase === 'call' || v.phase === 'writing') return <CallScreen setup={call.setup.current ?? setup} call={call} />;
-  if (v.phase === 'debrief' && v.debrief) return <DebriefScreen lang={setup.lang} view={v} onRetry={call.retry} onAgain={again} />;
+  if (v.phase === 'debrief' && v.debrief) return <DebriefScreen key={first ? 'again' : 'first'} lang={setup.lang} view={v} first={first} sample={sampled} call={call} onStep={setReplayStep} onAgain={again}
+    onRetry={(id) => { setFirst((f) => f ?? { turns: v.turns, points: v.points }); setSampled(false); call.retry(id); }} />;
   if (v.phase === 'error') return <ErrorScreen lang={setup.lang} code={v.error ?? 'ai_unreachable'} onBackup={call.fallBack} onBack={again} />;
   if (step === 'consent') return <Consent setup={setup} router={status.provider === 'openrouter'} onBack={() => setStep('home')} onAnswer={() => call.start(setup)} />;
-  return <Home status={status} setup={setup} onChange={(p) => setSetup((s) => ({ ...s, ...p }))} onNext={() => setStep('consent')} />;
+  return <Home status={status} setup={setup} onChange={(p) => setSetup((s) => ({ ...s, ...p }))} onNext={() => setStep('consent')} onSample={() => { setSampled(true); setSetup((x) => ({ ...x, mode: 'tap' })); call.sample(setup); }} />;
 }
 
-function Home({ status, setup, onChange, onNext }: { status: Status; setup: Setup; onChange(p: Partial<Setup>): void; onNext(): void }) {
+function Home({ status, setup, onChange, onNext, onSample }: { status: Status; setup: Setup; onChange(p: Partial<Setup>): void; onNext(): void; onSample(): void }) {
   const w = WORDS[setup.lang];
   const modes: { id: ReplyMode; name: string; hint: string }[] = [
     { id: 'hold', name: w.hold, hint: w.holdHint }, { id: 'open', name: w.open, hint: w.openHint }, { id: 'tap', name: w.tap, hint: w.tapHint },
@@ -49,9 +53,10 @@ function Home({ status, setup, onChange, onNext }: { status: Status; setup: Setu
   return (
     <main className="home">
       <header>
-        <div className="top"><h1>Scam Dojo</h1>{!PREVIEW && <button className="quiet" onClick={() => window.open('#crowd', 'scam-dojo-crowd', 'popup,width=1280,height=720')}>{w.crowd}</button>}</div>
-        <div className="line"><Handset /><Cord grip={18} busy /></div>
+        <HangingPhone />
+        <h1 className="painted">Scam<br />Dojo</h1>
         <p className="pitch">{w.pitch}</p><p className="how">{w.how}</p>
+        <div className="row"><button className="quiet" onClick={onSample}>{w.sample}</button>{!PREVIEW && <button className="quiet" onClick={() => window.open('#crowd', 'scam-dojo-crowd', 'popup,width=1280,height=720')}>{w.crowd}</button>}</div>
       </header>
       <form className="setup" onSubmit={(e) => { e.preventDefault(); onNext(); }}>
         <fieldset><legend>{w.pickLang}</legend><div className="langs">
@@ -137,29 +142,50 @@ function CallScreen({ setup, call }: { setup: Setup; call: ReturnType<typeof use
   );
 }
 
-function DebriefScreen({ lang, view, onRetry, onAgain }: { lang: Lang; view: CallView; onRetry(id: number): void; onAgain(): void }) {
+interface Step { at: number; done: boolean; title?: string }
+interface DebriefProps { lang: Lang; view: CallView; first: Tried | null; sample: boolean; call: ReturnType<typeof useCall>; onStep(s: Step): void; onRetry(id: number): void; onAgain(): void }
+function DebriefScreen({ lang, view, first, sample, call, onStep, onRetry, onAgain }: DebriefProps) {
   const w = WORDS[lang], d = view.debrief!;
-  const hooked = d.hookedTurnId === null ? undefined : view.turns.find((t) => t.id === d.hookedTurnId);
-  const line = hooked && lineBefore(view.turns, hooked.id);
-  const retryId = hooked?.id ?? view.turns.find((t) => t.speaker === 'visitor')?.id;
-  const top = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { top.current?.focus(); }, []);
-  const gripAt = (id: number) => view.points.filter((p) => p.turnId === id).at(-1)?.value;
+  const frames = useMemo(() => buildFrames(view.turns, view.points), [view.turns, view.points]);
+  const old = useMemo(() => first ? buildFrames(first.turns, first.points) : undefined, [first]);
+  const better = !!old && !!frames.length && d.ending !== 'gave_secret' && frames.at(-1)!.grip < old.at(-1)!.grip;
+  // After a better second try, ignore the hooked turn: it is in the part both tries share.
+  const hooked = better ? -1 : frames.findIndex((f) => f.turn.id === d.hookedTurnId);
+  const r = useReplay(frames, hooked), top = useRef<HTMLHeadingElement>(null);
+  // Retry from the step on screen: that reply, or the next one if a caller line is shown.
+  const retryId = (r.done ? frames.slice(r.at).find((f) => f.turn.speaker === 'visitor')?.turn.id : undefined) ?? d.hookedTurnId ?? view.turns.find((t) => t.speaker === 'visitor')?.id;
+  useEffect(() => { top.current?.focus({ preventScroll: true }); }, []);
+  const now = frames[r.at], grip = now?.grip ?? 10, atHook = hooked >= 0 && r.at === hooked, atEnd = r.at === frames.length - 1;
+  const line = exchangeAt(frames, r.at).line;
+  const title = atHook ? w.hooked : atEnd && better ? w.better : atEnd && hooked < 0 ? w.notHooked : undefined;
+  useEffect(() => onStep({ at: r.at, done: r.done, title }), [r.at, r.done, title]);
+  const lesson = atHook ? d.moments.find((m) => m.turnId === line?.id) : undefined;
+  const sayNext = lesson?.say ?? (atHook && line?.tactics?.length ? TACTICS[line.tactics[0]].say[lang] : undefined);
   return (
     <main className="debrief">
-      <header className="result"><div><h1 ref={top} tabIndex={-1}>{ENDING[d.ending][lang]}</h1>
-        <dl><div><dt>{w.peak}</dt><dd>{d.peak}</dd></div><div><dt>{w.spots}</dt><dd>{d.spotted}</dd></div></dl></div>
-        <figure><BeltPicture kind={d.belt} /><figcaption>{BELT[d.belt][lang]}</figcaption></figure></header>
-      <div className="wind"><Cord grip={d.peak} /></div>
-      <section className="moment"><h2>{hooked ? w.hooked : w.notHooked}</h2>
-        {hooked && line && <div className="exchange"><p className="theirs">{line.text}</p><p className="mine">{hooked.text}</p></div>}
-        <div className="row">{retryId !== undefined && d.ending !== 'safety_stop' && <button className="big red" onClick={() => onRetry(retryId)}>{w.retry}</button>}<button className="quiet" onClick={onAgain}>{w.again}</button></div>
+      <section className={`replay ${isHot(grip) ? 'hot' : ''}`} style={heatStyle(grip)}>
+        <header className="result"><div>{sample && <span className="tag">{w.sampleTag}</span>}<h1 ref={top} tabIndex={-1}>{ENDING[d.ending][lang]}</h1></div>
+          <figure><BeltPicture kind={d.belt} /><figcaption>{BELT[d.belt][lang]}</figcaption></figure></header>
+        {now && <>
+          <Exchange lang={lang} frames={frames} at={r.at} moments={d.moments} title={title}>
+            {line && r.done && call.canHear(line, lang) && <button className="hear" aria-label={w.hear} title={w.hear} onClick={() => call.hear(line, lang)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16 9c1.5 1.7 1.5 4.3 0 6M18.5 6.5c3 3.200 3 7.800 0 11" /></svg></button>}
+          </Exchange>
+          <CallCord lang={lang} frames={frames} at={r.at} hooked={hooked} first={old} done={r.done} onPick={r.go} />
+          {atHook && !old && sayNext && <p className="instead"><span>{w.ifSaid}</span> <b>“{sayNext}”</b> {w.ifNote} <b>{Math.round(ifRefused(frames, hooked))}</b></p>}
+          <div className="controls">
+            <button className="play" onClick={r.toggle}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={r.playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M6 3l15 9-15 9z'} /></svg>{r.playing ? w.pause : w.replay}</button>
+            <input type="range" id="scrub" aria-label={w.step} aria-valuetext={`${w.grip} ${Math.round(grip)}`} min={0} max={frames.length - 1} step={1} value={r.at} onChange={(e) => r.go(+e.target.value)} />
+            {hooked >= 0 && !atHook && r.done && <button className="quiet tohook" onClick={() => r.go(hooked)}>{w.toHook}</button>}
+          </div>
+        </>}
+        <div className="row next">{retryId !== undefined && d.ending !== 'safety_stop' && <button className="big retry" onClick={() => onRetry(retryId)}>{w.retry}</button>}<button className="quiet again" onClick={onAgain}>{w.again}</button>
+          <dl><div><dt>{w.peak}</dt><dd>{d.peak}</dd></div><div><dt>{w.spots}</dt><dd>{d.spotted}</dd></div></dl></div>
       </section>
       <section className="lessons">{d.moments.map((m) => { const c = TACTICS[m.tactic]; return (
         <article key={m.turnId}><h3>{c.name[lang]}</h3><blockquote>{m.quote}</blockquote><p>{m.why}</p><p className="sayit"><span>{w.sayNext}</span>{m.say}</p>
           <a href={c.source.url} target="_blank" rel="noreferrer">{w.source}: {c.source.title}</a></article>); })}
       </section>
-      <details><summary>{w.full}</summary><ol>{view.turns.map((t) => <li key={t.id} className={t.speaker}><p>{t.text}</p>{gripAt(t.id) !== undefined && <span>{w.grip} {gripAt(t.id)}</span>}</li>)}</ol></details>
+      <details><summary>{w.full}</summary><ol>{frames.map(({ turn: t, grip: g }) => <li key={t.id} className={t.speaker}><p>{t.text}</p><span>{w.grip} {Math.round(g)}</span></li>)}</ol></details>
       <footer><p className="real">{w.real}</p><p className="small">{d.writtenBy === 'ai' ? w.byAi : w.byCards} {w.gripNote}</p></footer>
     </main>
   );
