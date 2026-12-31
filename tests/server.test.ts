@@ -194,6 +194,19 @@ describe('coach checks', () => {
   });
 });
 
+describe('Google without a live link', () => {
+  it('listens, writes and speaks turn by turn with the same key', async () => {
+    fake.noLive = true; fake.lines = ['Hello from Suvarna Lotus Bank.', 'Please stay on the line.']; fake.heard = [''];
+    await boot(); const v = await new Visitor().start(); await until(() => v.finals().length === 1);
+    fake.heard = ['Who is this?']; v.send({ t: 'talk', on: true }); v.ws.send(Buffer.alloc(16000, 9)); await wait(20); v.send({ t: 'talk', on: false });
+    await until(() => v.finals().length === 3 && v.audio === 9600);
+    expect(v.finals().map((t) => t.text)).toEqual(['Hello from Suvarna Lotus Bank.', 'Who is this?', 'Please stay on the line.']);
+    expect(fake.turns[1].at(-1).parts[0].inlineData.mimeType).toBe('audio/wav');
+    expect(fake.turns[1].at(-2)).toEqual({ role: 'model', parts: [{ text: 'Hello from Suvarna Lotus Bank.' }] });
+    expect(fake.spoken).toEqual(['Hello from Suvarna Lotus Bank.', 'Please stay on the line.']);
+  });
+});
+
 describe('fine-tuned coach', () => {
   it('writes the debrief when connected, and the prompt matches the one it was trained on', async () => {
     const py = readFileSync('finetune/contract.py', 'utf8');

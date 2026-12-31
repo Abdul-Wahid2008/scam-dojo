@@ -9,7 +9,7 @@ const Env = z.object({
   PROVIDER: z.enum(['openrouter', 'google']).optional(),
   /** For tests: base URL of the fake server. */
   GEMINI_BASE_URL: z.string().optional(),
-  /** Tried in order. `turn-by-turn` is the slower OpenRouter route that needs no live link. */
+  /** Tried in order. `turn-by-turn` is the slower route that needs no live link. */
   LIVE_MODELS: list('gemini-4-live,gemini-live-1,gemini-3.8-live,turn-by-turn'),
   TURN_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
   SPEECH_MODELS: list('gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts,fish-audio/s2.1-pro-free:free'),

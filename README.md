@@ -14,7 +14,7 @@ npm start                 # open http://127.0.0.1:8080
 ```
 Without a key it still works in backup mode: tap replies, no microphone, no internet.
 
-With an OpenRouter key and no paid credit, the caller really speaks but you can only answer by typing: OpenRouter needs at least $0.50 of balance before it accepts microphone sound, and more for a live link. $5 covers a day of testing.
+A free Google key covers everything, within daily limits; Google may use free-tier audio to improve its products. With an OpenRouter key and no paid credit, the caller really speaks but you can only answer by typing: OpenRouter needs at least $0.50 of balance before it accepts microphone sound, and more for a live link. $5 covers a day of testing.
 
 ## How it works
 ```
@@ -65,4 +65,4 @@ llama-server -m gemma-4-E4B-it-Q4_K_M.gguf --lora coach-lora.gguf --port 8090 -c
 ## Tests
 `npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use fake AI services, so they check the app itself and not the quality of the AI. `npm run doctor` tests the real models.
 
-See [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.
+See [docs/LAPTOP_TEST.md](docs/LAPTOP_TEST.md) for the first real test, [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.

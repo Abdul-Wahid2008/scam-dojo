@@ -121,6 +121,7 @@ export function createApp(cfg: Config) {
         coach: [...(cfg.LOCAL_COACH_URL ? [localCoach.bind(null, cfg)] : []), geminiCoach.bind(null, coachGen)],
         models: ai.voices, steering: cfg.STEERING === 'on', maxSeconds: cfg.MAX_CALL_SECONDS, past, log,
         send: (msg) => { send(msg); if (msg.t === 'ended') release(); },
+        fail: (code) => { release(); fail(code); },
         sendAudio: (pcm) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 2_000_000) ws.send(pcm); },
       };
       call = new Call({ lang, scenario, mode: m.mode, from: from && m.retry ? { past: from, turnId: m.retry.turnId } : undefined }, deps);

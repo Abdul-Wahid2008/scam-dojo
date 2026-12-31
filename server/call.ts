@@ -3,7 +3,7 @@ import { buildDebrief, GripMeter } from '../shared/grip.js';
 import { rewind } from '../shared/backup.js';
 import { breaksRules, redact, wantsToStop } from '../shared/safety.js';
 import { SCENARIOS } from '../shared/scenarios.js';
-import type { Ending, GripPoint, Lang, Moment, ScenarioId, ServerMsg, Turn } from '../shared/types.js';
+import type { Ending, ErrorCode, GripPoint, Lang, Moment, ScenarioId, ServerMsg, Turn } from '../shared/types.js';
 import type { OpenVoice, VoiceLink } from './ai.js';
 import type { Director } from './director.js';
 import { actorPrompt, directionFor, FIX_DIRECTION, OPEN_CUE, QUIT_DIRECTION, RETRY_CUE } from './prompts.js';
@@ -27,6 +27,8 @@ export interface CallDeps {
   maxSeconds: number;
   send(msg: ServerMsg): void;
   sendAudio(pcm: Buffer): void;
+  /** Reports an error for a call that never started. */
+  fail(code: ErrorCode): void;
   past: PastCalls;
   log(event: string, data?: Record<string, unknown>): void;
 }
@@ -59,6 +61,7 @@ export class Call {
   private started = Date.now();
   private replyStarted = 0;
   private playingUntil = 0;
+  private voiceHeard = false;
   private latencies: number[] = [];
 
   constructor(private o: CallOptions, private d: CallDeps) {
@@ -111,7 +114,7 @@ export class Call {
 
   private async recover(reason?: string): Promise<void> {
     if (this.ended || this.reconnecting) return;
-    if (reason === 'no_credit' || reason === 'no_access') { this.d.send({ t: 'error', code: reason }); await this.end('dropped'); return; }
+    if (reason === 'no_credit' || reason === 'no_access') return this.lost(reason);
     this.reconnecting = true;
     // A drop right after a steer probably means the model does not support it, so turn steering off.
     if (this.steeredAt && Date.now() - this.steeredAt < 4000) { this.steering = false; this.d.log('steering_off'); }
@@ -131,7 +134,14 @@ export class Call {
       } catch { await new Promise((r) => setTimeout(r, 400 * this.reconnects)); }
     }
     this.reconnecting = false;
-    if (!this.ended) { this.d.send({ t: 'error', code: 'ai_unreachable' }); await this.end('dropped'); }
+    if (!this.ended) await this.lost('ai_unreachable');
+  }
+  /** Could not reconnect. Fail if no audio was ever played, otherwise end the call with a debrief. */
+  private async lost(code: ErrorCode): Promise<void> {
+    this.d.log('voice_lost', { code, spoken: this.voiceHeard });
+    if (!this.voiceHeard) { this.abandon(); this.d.fail(code); return; }
+    this.d.send({ t: 'error', code: 'ai_unreachable' });
+    await this.end('dropped');
   }
 
   // Input from the browser
@@ -168,6 +178,7 @@ export class Call {
   private onAudio(pcm: Buffer) {
     if (this.ended || this.scammer?.cut) return;
     if (this.replyStarted) { this.latencies.push(Date.now() - this.replyStarted); this.replyStarted = 0; }
+    this.voiceHeard = true;
     this.playingUntil = Math.max(Date.now(), this.playingUntil) + pcm.length / 48; // 24 kHz, 16-bit
     this.d.sendAudio(pcm);
   }
