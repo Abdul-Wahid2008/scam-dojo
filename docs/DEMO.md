@@ -11,7 +11,7 @@ Laptop and charger, wired headset with a microphone, HDMI cable, phone hotspot a
 
 ## Set up
 1. `npm start`, open the page in Chrome, allow the microphone.
-2. Press **Open crowd screen** and drag that window to the projector. Set the display to Extend, not Duplicate. The visitor must not see the meter; it spoils the lesson.
+2. Press **Open crowd screen** and drag that window to the projector. Set the display to Extend, not Duplicate. The visitor should not see the meter.
 3. Leave replies on **Hold to talk**. In a noisy hall it stops the crowd from being heard.
 
 ## Four minutes with a visitor

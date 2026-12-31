@@ -32,7 +32,7 @@ export function useCall() {
 
   const send = (m: ClientMsg) => { if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m)); };
 
-  // ---- backup calls run entirely in the browser
+  // Backup calls (browser only)
   const showBackup = useCallback((c: BackupCall, speak: boolean) => {
     const lang = c.lang;
     if (c.ending) {
@@ -58,7 +58,7 @@ export function useCall() {
     showBackup(backup.current, true);
   }, [cleanUp, showBackup]);
 
-  // ---- live calls
+  // Live calls
   const startLive = useCallback(async (s: Setup, retry?: { callId: string; turnId: number }) => {
     cleanUp();
     setup.current = s; backup.current = null;
@@ -113,7 +113,7 @@ export function useCall() {
   const hold = useCallback((on: boolean) => {
     if (!mic.current || !ws.current || mic.current.open === on) return;
     if (on) { send({ t: 'talk', on }); mic.current.open = true; }
-    else { // let the last syllable through before closing the turn
+    else { // short delay so the end of the sentence is sent
       const m = mic.current;
       setTimeout(() => { m.open = false; send({ t: 'talk', on: false }); }, 180);
     }

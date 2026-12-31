@@ -1,4 +1,4 @@
-// Turns microphone sound into 16 kHz, 16-bit mono in 40 ms pieces.
+// Converts microphone audio to 16 kHz, 16-bit mono in 40 ms chunks.
 class Mic extends AudioWorkletProcessor {
   constructor() { super(); this.step = sampleRate / 16000; this.pos = 0; this.sum = 0; this.n = 0; this.out = new Int16Array(640); this.len = 0; }
   process(inputs) {

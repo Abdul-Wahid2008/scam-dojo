@@ -5,7 +5,7 @@ import { BeltPicture, Cord } from './Cord.js';
 import { IDLE, watchCrowd, type CrowdState } from './crowd.js';
 import { BELT, ENDING, WORDS } from './words.js';
 
-/** The projector view: one huge number, one cord, and the trick being used right now. */
+/** Projector view: grip, cord and the current trick. */
 export function Crowd() {
   const [s, set] = useState<CrowdState>(IDLE);
   useEffect(() => watchCrowd(set), []);

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/** The signature: a telephone cord that winds tighter and redder as the caller's grip rises. */
+/** Telephone cord that gets tighter and redder as grip rises. */
 export function Cord({ grip, ink = '#1B1A17', tight = '#C8201A', weight = 13, busy = false }: { grip: number; ink?: string; tight?: string; weight?: number; busy?: boolean }) {
   const path = useRef<SVGPathElement>(null), shade = useRef<SVGPathElement>(null), box = useRef<SVGSVGElement>(null);
   const target = useRef({ grip, busy });

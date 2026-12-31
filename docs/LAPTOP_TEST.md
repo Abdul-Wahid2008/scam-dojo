@@ -21,12 +21,12 @@ In Notepad, put the key straight after `GEMINI_API_KEY=`, save, and close.
 ```
 npm.cmd run doctor
 ```
-Send the whole printout to the build thread. It contains no key.
+Save the whole printout. It contains no key.
 
 ## 4. Take three calls
 ```
 npm.cmd start
 ```
-Open http://127.0.0.1:8080 in Chrome and wear a headset. Take one call each in Telugu, Hindi and English, holding the button while you speak. Then press Ctrl+C in PowerShell and send the lines that contain `call_done`, `voice_open` or `voice_failed`. They hold timings, not words.
+Open http://127.0.0.1:8080 in Chrome and wear a headset. Take one call each in Telugu, Hindi and English, holding the button while you speak. Then press Ctrl+C in PowerShell and save the lines that contain `call_done`, `voice_open` or `voice_failed`. They hold timings, not words.
 
 Also note for each call: did it understand you, did the voice sound natural, did anything feel slow or wrong?

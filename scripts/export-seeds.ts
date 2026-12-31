@@ -1,4 +1,4 @@
-/** Writes the hand-written, already labelled exchanges out as training seeds. */
+/** Exports the labelled exchanges in shared/scenarios.ts as training seeds. */
 import { writeFileSync } from 'node:fs';
 import { HESITATE, SCENARIOS } from '../shared/scenarios.js';
 import { TACTICS } from '../shared/tactics.js';

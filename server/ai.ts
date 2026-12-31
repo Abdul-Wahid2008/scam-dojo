@@ -12,7 +12,7 @@ export function makeClient(cfg: Config): GoogleGenAI {
 
 export type Generate = <T>(schema: z.ZodType<T>, system: string, prompt: string, timeoutMs: number) => Promise<T>;
 
-/** Structured generation that walks down the model list and never returns unvalidated output. */
+/** Tries each model in order and returns the first answer that matches the schema. */
 export function generator(ai: GoogleGenAI, models: string[]): Generate {
   return async (schema, system, prompt, timeoutMs) => {
     const deadline = Date.now() + timeoutMs;
@@ -41,12 +41,12 @@ export function services(cfg: Config): Services | null {
     return { provider, voices: cfg.LIVE_MODELS, turns, generate: (m) => openRouterGenerator(cfg, m), openVoice: withTurnRoute(openRouterLive(cfg), turnVoice(cfg, turns), TURN_ROUTE) };
   }
   const ai = makeClient(cfg), turns = googleTurns(ai);
-  // Models named after another company only exist on OpenRouter.
+  // Names with a slash are OpenRouter-only.
   const own = { ...cfg, SPEECH_MODELS: cfg.SPEECH_MODELS.filter((m) => !m.includes('/')) };
   return { provider, voices: cfg.LIVE_MODELS, turns, generate: (m) => generator(ai, m), openVoice: withTurnRoute(voiceOpener(ai), turnVoice(own, turns), TURN_ROUTE) };
 }
 
-/** Google's own refusals, in the words the rest of the app uses. A free key that has hit its limit is out of credit. */
+/** Maps Google's errors to VoiceRefused. A free key over its limit counts as no_credit. */
 const googleRefusal = (e: unknown) => {
   const status = (e as { status?: number })?.status;
   return status === 401 || status === 403 || /API key not valid/i.test(String(e)) ? new VoiceRefused('no_access', String(e)) : status === 429 ? new VoiceRefused('no_credit', String(e)) : e;
@@ -78,7 +78,7 @@ export interface VoiceEvents {
   heard(text: string): void;
   spoke(text: string): void;
   turnEnd(interrupted: boolean): void;
-  /** The reason is given when trying again cannot help. */
+  /** reason is set when retrying will not help. */
   closed(reason?: string): void;
   goAway(): void;
 }
@@ -88,7 +88,7 @@ export interface VoiceLink {
   text(text: string): void;
   steer(system: string): void;
   close(): void;
-  /** Token that lets a new connection carry on this one. */
+  /** Token for resuming this session on a new connection. */
   resumeHandle(): string | undefined;
 }
 export interface VoiceOptions {
@@ -135,7 +135,7 @@ export function voiceOpener(ai: GoogleGenAI, timeoutMs = 8000): OpenVoice {
       callbacks: {
         onmessage,
         onerror: () => markFailed(new LiveBlocked('voice link error')),
-        onclose: () => { markFailed(new Error('voice link closed')); if (!closed) { closed = true; if (opened) on.closed(); } }, // before that, the failed promise says it
+        onclose: () => { markFailed(new Error('voice link closed')); if (!closed) { closed = true; if (opened) on.closed(); } }, // before opening, markFailed reports it
       },
     });
     let session: Session;

@@ -1,4 +1,4 @@
-/* Taken from the yellow STD/PCO phone booth: enamel yellow, hand-painted black, signal red, call-box blue. */
+/* Colours from the yellow STD/PCO phone booths. */
 :root { color-scheme: light; --yellow: #F7C600; --ink: #1B1A17; --paper: #FFFFFF; --red: #C8201A; --blue: #0C3F8C; --green: #14713B;
   --font: 'Anek Latin Variable', 'Anek Latin', 'Anek Telugu Variable', 'Anek Telugu', 'Anek Devanagari Variable', 'Anek Devanagari', system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; }

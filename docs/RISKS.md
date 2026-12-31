@@ -18,9 +18,9 @@
 - **Fish Audio may voice the caller** when no paid speech model answers. It receives only the caller's invented lines and a sample voice that was itself made by AI, never the visitor's words or voice.
 - **A real name can be heard for a moment on the live link.** Text arrives alongside the sound, so the cut can come a fraction of a second late. The list covers common names, not every bank and police force.
 - **Numbers spoken as words** ("nine eight four...") are not hidden.
-- **The AI can surprise you.** The rules are strong, not perfect. The host must listen in and be ready to hang up.
+- **The AI may still say something wrong.** The rules reduce this but do not rule it out. The host must listen in and be ready to hang up.
 - **Age is self-declared.** Google's terms require adults for live AI. The host has to judge.
-- **A scam call can upset people**, especially past victims. Consent helps; so does a kind host.
+- **A scam call can upset people**, especially past victims. The consent page and a careful host help.
 - **Practising is not proven protection.** Nobody has measured whether this app reduces losses. A before-and-after quiz would be a first step.
 - **Grip is a teaching score**, with weights chosen by hand.
 - **Telugu and Hindi text needs a native speaker's review** before the event.
