@@ -3,7 +3,6 @@ dist/
 test-output/
 .env
 *.gguf
-finetune/train.jsonl
 finetune/results.json
-finetune/base.json
 __pycache__/
+finetune/raw_replies.jsonl

@@ -24,5 +24,5 @@
 - **Practising is not proven protection.** Nobody has measured whether this app reduces losses. A before-and-after quiz would be a first step.
 - **Grip is a teaching score**, with weights chosen by hand.
 - **Telugu and Hindi text needs a native speaker's review** before the event.
-- **The test set is small**: 33 exchanges, written by the project's AI assistant, not independent experts.
+- **The test set is small**: 99 exchanges, written by the project's AI assistant, not independent experts. The second 66 are 22 ideas in three languages, so the comparison counts related items together.
 - **Google can change or retire models.** Run `npm run doctor` the day before.

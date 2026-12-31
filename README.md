@@ -54,7 +54,17 @@ After the call, the conversation is drawn as a telephone cord that climbs and ti
 The AI only labels each turn. The score comes from fixed weights in `shared/grip.ts`, so the same labels always give the same score.
 
 ## Fine-tuning
-Open `finetune/train_coach.ipynb` in Google Colab with a free T4 GPU. It measures the untouched model, writes training data, trains, and compares both on 33 test exchanges the model never saw, written by the project's AI assistant. Only the coach is fine-tuned, not the scammer.
+Only the coach is fine-tuned, not the scammer. Upload one file, `finetune/train_coach.ipynb`, to Google Colab, pick a free T4 GPU and choose Run all. It scores the untouched model, trains, and compares both on 99 test exchanges the model never saw, written by the project's AI assistant. Results go to the Drive folder `scam-dojo`, and a disconnected run carries on where it stopped.
+
+- **Data.** Gemma 4 31B wrote 780 exchanges in three languages (`finetune/generate.py`), added to 135 taken from the app's own scripted calls. It is told which trick to use and given the matching card, so the labels are known in advance. Gemma 4 E4B then learns to name the trick without being told.
+- **Untouched model.** Gemma 4 E4B (Q4_K_M, llama.cpp) named the right trick in 79 of the 99 exchanges on 30 December 2026, and called 4 of 9 genuine calls a trick (`finetune/baseline_llamacpp.json`). The notebook measures it again on its own GPU before training, and that run is the fair comparison.
+- **Changing a file in `finetune/`?** Run `python3 finetune/build_notebook.py` afterwards. The notebook carries a copy of the files, and the tests fail if it is out of date.
+
+To use the trained coach, turn its adapter into the llama.cpp format, load it on top of the normal model, and set `LOCAL_COACH_URL=http://127.0.0.1:8090` in `.env`:
+```
+python3 llama.cpp/convert_lora_to_gguf.py --base-model-id unsloth/gemma-4-E4B-it --outtype f16 --outfile coach-lora.gguf lora/
+llama-server -m gemma-4-E4B-it-Q4_K_M.gguf --lora coach-lora.gguf --port 8090 -c 4096
+```
 
 ## Tests
 `npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use fake AI services, so they check the app itself and not the quality of the AI. `npm run doctor` tests the real models.

@@ -222,5 +222,6 @@ describe('fine-tuned coach', () => {
     local.close();
     expect(v.get('debrief')[0].debrief).toMatchObject({ writtenBy: 'ai', moments: [{ why: 'A title made you obey.' }] });
     expect(asked[0].messages[1].content).toBe('Language: English\nCaller: This is the senior officer speaking.\nListener: yes sir');
+    expect(asked[0].chat_template_kwargs).toEqual({ enable_thinking: false });
   });
 });
