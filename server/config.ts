@@ -7,7 +7,7 @@ const Env = z.object({
   OPENROUTER_API_KEY: z.string().trim().default(''),
   OPENROUTER_BASE_URL: z.string().default('https://openrouter.ai'),
   PROVIDER: z.enum(['openrouter', 'google']).optional(),
-  /** Only for tests: points the SDK at a stand-in server. */
+  /** For tests: base URL of the fake server. */
   GEMINI_BASE_URL: z.string().optional(),
   /** Tried in order. `turn-by-turn` is the slower route that needs no live link. */
   LIVE_MODELS: list('gemini-4-live,gemini-live-1,gemini-3.8-live,turn-by-turn'),
@@ -29,7 +29,7 @@ const Env = z.object({
 });
 export type Config = z.infer<typeof Env>;
 
-/** Which service this computer is set up for, or null when only backup calls are possible. */
+/** The configured service, or null if there is no key and only backup calls work. */
 export function providerOf(cfg: Config): 'openrouter' | 'google' | null {
   if (cfg.OPENROUTER_API_KEY && cfg.PROVIDER !== 'google') return 'openrouter';
   return cfg.GEMINI_API_KEY && cfg.PROVIDER !== 'openrouter' ? 'google' : null;

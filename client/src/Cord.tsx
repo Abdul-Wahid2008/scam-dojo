@@ -14,7 +14,7 @@ export function Strands({ back, front, strand, color = '#1B1A17' }: { back: stri
   );
 }
 
-/** A telephone cord that winds tighter and redder as the caller's grip rises. */
+/** Telephone cord that gets tighter and redder as grip rises. */
 export function Cord({ grip, ink = '#1B1A17', tight = '#C8201A', weight = 13, busy = false }: { grip: number; ink?: string; tight?: string; weight?: number; busy?: boolean }) {
   const box = useRef<SVGSVGElement>(null);
   const target = useRef({ grip, busy });
@@ -57,7 +57,7 @@ export function HandsetShape() {
   );
 }
 
-/** Off the hook, still swinging: somebody has just walked away from this call. */
+/** Swinging handset on the home screen. */
 export function HangingPhone() {
   const cord = useMemo(() => {
     const line: Spot[] = [];

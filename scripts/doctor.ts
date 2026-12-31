@@ -1,4 +1,4 @@
-/** Checks the key, every configured model and one real spoken line, before visitors arrive. */
+/** Checks the key, each configured model and speech in each language. */
 import { z } from 'zod';
 import { services } from '../server/ai.js';
 import { TurnReplySchema, wav } from '../server/turnvoice.js';
@@ -30,7 +30,7 @@ for (const model of ai.voices) for (const lang of LANGS) {
     row(bytes > 0, `${model} speaks ${lang}`, `first sound ${first} ms, ${(bytes / 48000).toFixed(1)} s: ${said}`);
   } catch (e) { row(false, `${model} speaks ${lang}`, why(e)); }
 }
-// The microphone path: a spoken line made here goes to the model that listens, as a visitor's recording would.
+// Microphone path: generate a spoken line and send it to the listening model.
 const LINES = { en: 'No, I will call my family first.', hi: 'नहीं, मैं पहले अपने परिवार से बात करूँगा।', te: 'వద్దు, ముందు మా ఇంట్లో వాళ్లతో మాట్లాడతాను.' };
 for (const lang of LANGS) {
   try {

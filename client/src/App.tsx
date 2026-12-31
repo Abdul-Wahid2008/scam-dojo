@@ -149,10 +149,10 @@ function DebriefScreen({ lang, view, first, sample, call, onStep, onRetry, onAga
   const frames = useMemo(() => buildFrames(view.turns, view.points), [view.turns, view.points]);
   const old = useMemo(() => first ? buildFrames(first.turns, first.points) : undefined, [first]);
   const better = !!old && !!frames.length && d.ending !== 'gave_secret' && frames.at(-1)!.grip < old.at(-1)!.grip;
-  // A second try that went well is shown whole. The old slip is in the part both tries share.
+  // After a better second try, ignore the hooked turn: it is in the part both tries share.
   const hooked = better ? -1 : frames.findIndex((f) => f.turn.id === d.hookedTurnId);
   const r = useReplay(frames, hooked), top = useRef<HTMLHeadingElement>(null);
-  // "From here" means the step on screen: that reply, or the one that answered this line.
+  // Retry from the step on screen: that reply, or the next one if a caller line is shown.
   const retryId = (r.done ? frames.slice(r.at).find((f) => f.turn.speaker === 'visitor')?.turn.id : undefined) ?? d.hookedTurnId ?? view.turns.find((t) => t.speaker === 'visitor')?.id;
   useEffect(() => { top.current?.focus({ preventScroll: true }); }, []);
   const now = frames[r.at], grip = now?.grip ?? 10, atHook = hooked >= 0 && r.at === hooked, atEnd = r.at === frames.length - 1;

@@ -1,4 +1,4 @@
-/* Taken from the yellow STD/PCO phone booth: enamel yellow, hand-painted black, signal red, call-box blue. */
+/* Colours from the yellow STD/PCO phone booths. */
 :root { color-scheme: light; --yellow: #F7C600; --ink: #1B1A17; --paper: #FFFFFF; --red: #C8201A; --blue: #0C3F8C; --green: #14713B;
   --font: 'Anek Latin Variable', 'Anek Latin', 'Anek Telugu Variable', 'Anek Telugu', 'Anek Devanagari Variable', 'Anek Devanagari', system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; }
@@ -73,7 +73,7 @@ legend { font-weight: 700; font-size: 1.1rem; margin-bottom: 10px; }
 .spot { background: var(--yellow); color: var(--ink); } .hang { background: var(--red); } .call :focus-visible { outline-color: #fff; }
 .reminder { font-size: .95rem; text-align: center; }
 
-/* The replay heats from enamel yellow to signal red with the grip, and the call is drawn as one cord. */
+/* Replay: the background goes from yellow to red with the grip. */
 .debrief > * { padding-inline: max(clamp(16px, 4vw, 48px), calc((100vw - 1180px) / 2)); }
 .replay { min-height: 100vh; min-height: 100dvh; padding-block: 22px; display: grid; grid-template-rows: auto auto minmax(230px, 1fr); gap: 12px; overflow: clip; transition: background .8s, color .4s; position: relative; }
 .replay.hot { color: #fff; }

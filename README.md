@@ -1,5 +1,5 @@
 # Scam Dojo
-A flight simulator for scam calls. You answer a live call from an AI scammer in Telugu, Hindi or English. It adapts to what you say. Afterwards you see the exact moment you were hooked, why it worked, what to say instead, and you try again from that moment.
+Scam Dojo lets you practise handling scam calls. You answer a live call from an AI scammer in Telugu, Hindi or English, and it responds to what you say. Afterwards you see the moment you were hooked, why it worked and what to say instead, and you can try again from there.
 
 It runs on one laptop, for one visitor at a time, with a second screen for the crowd.
 
@@ -49,14 +49,14 @@ A free Google key covers everything, within daily limits; Google may use free-ti
 
 The voice actor has two routes. The live link is one speech-to-speech model. If it cannot open, the call carries on turn by turn: one model listens and writes the next line, the line is checked, and a speech model says it. In a small test in December 2026 (14 typed replies in three languages, free speech model) the second route began speaking roughly 1.3 to 1.5 seconds after the reply.
 
-After the call, the whole conversation is drawn as one telephone cord. It climbs and winds tighter as the caller's grip rises, stops at the reply that hooked you, and branches to show what one refusal would have scored under the same rules. Step to any reply and try again from there; the first try stays on screen for comparison. In live calls you can hear the caller's lines again: that audio stays in the browser's memory and the visitor's voice is never kept.
+After the call, the conversation is drawn as a telephone cord that climbs and tightens as the caller's grip rises. The replay stops at the reply that hooked you and shows what a refusal would have scored there. You can step to any reply and try again from it; the first try stays on screen for comparison. In live calls you can replay the caller's lines. That audio stays in the browser's memory, and the visitor's voice is not kept.
 
-The AI labels what happened; it never sets the score. That keeps the meter repeatable and testable.
+The AI only labels each turn. The score comes from fixed weights in `shared/grip.ts`, so the same labels always give the same score.
 
 ## Fine-tuning
-Open `finetune/train_coach.ipynb` in Google Colab with a free T4 GPU. It measures the untouched model, writes training data, trains, and compares both on 33 hand-written exchanges the model never saw. We fine-tune the coach and never the scammer.
+Open `finetune/train_coach.ipynb` in Google Colab with a free T4 GPU. It measures the untouched model, writes training data, trains, and compares both on 33 test exchanges the model never saw, written by the project's AI assistant. Only the coach is fine-tuned, not the scammer.
 
 ## Tests
-`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use a stand-in for the AI services, so they prove the app's behaviour, not how convincing the AI is. `npm run doctor` tests the real models.
+`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use fake AI services, so they check the app itself and not the quality of the AI. `npm run doctor` tests the real models.
 
 See [docs/LAPTOP_TEST.md](docs/LAPTOP_TEST.md) for the first real test, [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.

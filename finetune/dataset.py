@@ -1,7 +1,7 @@
 """Builds training data by context distillation.
 
-The teacher (the same open Gemma model) is told which tactic to write and given its checked card, so every label is
-true by construction. The student later has to do it from the exchange alone. No visitor's call is ever used.
+The teacher (the same open Gemma model) is told which tactic to write and given its card, so the label is known in
+advance. The student has to name the tactic from the exchange alone. Visitors' calls are not used.
 """
 import itertools
 import json
@@ -19,7 +19,7 @@ MOODS = ["agrees at once", "is confused", "asks for proof", "refuses firmly"]
 
 
 def specs():
-    """Every label x theme x mood x language, shuffled the same way each time."""
+    """Every label x theme x mood x language, in a fixed shuffled order."""
     out = [dict(tactic=t, theme=th, mood=m, lang=l) for t, th, m, l in itertools.product(LABELS, THEMES, MOODS, LANG)]
     random.Random(7).shuffle(out)
     return out
@@ -51,7 +51,7 @@ def too_close(a, b, limit=0.55):
 
 
 def keep(spec, reply, seen, banned):
-    """Returns a clean row, or the reason it was thrown away."""
+    """Returns (row, None), or (None, reason) if the row is dropped."""
     o = first_json(reply)
     if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in ("caller", "listener", "why", "say")):
         return None, "bad_json"

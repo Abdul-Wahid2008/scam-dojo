@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 
-/** A stand-in for Google's API that speaks the same wire format. It tests our plumbing, never the AI's quality. */
+/** Fake Google API with the same wire format. */
 export interface Fake {
   url: string; close(): Promise<void>;
   /** Scammer lines, one per reply. */

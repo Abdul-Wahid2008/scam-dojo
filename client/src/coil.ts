@@ -1,8 +1,8 @@
 export interface Spot { x: number; y: number; grip: number }
 
 /**
- * Winds a telephone cord around a line. Grip sets the winding: loose and stretched at 0, packed tight at 100.
- * The strands behind and in front are returned apart so the front ones can cover the back ones.
+ * Builds the SVG paths for a cord wound around a line: loose at grip 0, tight at 100.
+ * Back and front strands are separate so the front ones can be drawn on top.
  */
 export function wind(line: Spot[], radius: number, strand: number, endTaper = 40): { back: string; front: string } {
   const out = { back: '', front: '' };
@@ -32,7 +32,7 @@ export function wind(line: Spot[], radius: number, strand: number, endTaper = 40
   return out;
 }
 
-/** Eases between steps so the cord bends instead of kinking. */
+/** Adds points between steps so the cord curves. */
 export function smooth(points: Spot[], per = 16): Spot[] {
   return points.flatMap((p, i) => {
     const q = points[i + 1];

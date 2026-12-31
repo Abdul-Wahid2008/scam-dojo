@@ -2,10 +2,7 @@ import { REACT } from './scenarios.js';
 import { TACTICS } from './tactics.js';
 import type { Belt, Debrief, Ending, GripPoint, Lang, Moment, Move, TacticId, Turn } from './types.js';
 
-/**
- * The grip meter. Models label what happened; this file alone decides the number, so the score is
- * repeatable and testable. It is a teaching score, not a measurement of anyone's psychology.
- */
+/** Grip meter. The models only label turns; the score is computed here with fixed weights. It is a teaching score. */
 export const START_GRIP = 10;
 export const MOVE_WEIGHT: Record<Move, number> = {
   gave_secret: 45, complied: 14, engaged: 5, questioned: -4, verified: -16, refused: -18,
@@ -41,7 +38,7 @@ export class GripMeter {
   move(turnId: number, move: Move): GripPoint | null {
     return this.once(`m${turnId}`) ? this.add(turnId, MOVE_WEIGHT[move]) : null;
   }
-  /** One reward per scammer line, however often the button is pressed. */
+  /** Counts once per scammer line. */
   spot(turnId: number): GripPoint | null {
     return this.once(`s${turnId}`) ? this.add(turnId, SPOT) : null;
   }
@@ -50,7 +47,7 @@ export class GripMeter {
   }
 }
 
-/** The visitor turn that raised grip most. Null when nothing the visitor did raised it by 10 or more. */
+/** The visitor turn that raised grip most, or null if none raised it by 10 or more. */
 export function hookedTurn(turns: Turn[], points: GripPoint[]): number | null {
   const visitor = new Set(turns.filter((t) => t.speaker === 'visitor').map((t) => t.id));
   let best: GripPoint | null = null;
@@ -82,13 +79,13 @@ export function firstSentence(text: string, max = 140): string {
   return [...s].length > max ? `${[...s].slice(0, max - 1).join('')}…` : s;
 }
 
-/** Backup lines open with a stock reaction ("Good."). The lesson is in what follows it. */
+/** Skips the short reaction ("Good.") that backup lines start with. */
 const withoutLeadIn = (text: string, lang: Lang) => {
   const lead = Object.values(REACT).map((r) => r[lang]).find((r) => text.startsWith(r));
   return lead ? text.slice(lead.length).trim() : text;
 };
 
-/** Up to three teaching moments straight from the checked cards. Used in backup mode and whenever the AI coach fails. */
+/** Up to three moments built from the tactic cards, for backup mode or when the AI coach fails. */
 export function cardMoments(turns: Turn[], points: GripPoint[], lang: Lang, limit = 3): Moment[] {
   const hooked = hookedTurn(turns, points);
   const gain = new Map<number, number>();

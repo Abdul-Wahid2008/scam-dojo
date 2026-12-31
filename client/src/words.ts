@@ -111,7 +111,7 @@ export const BELT: Record<Belt, Record<Lang, string>> = {
   white: { en: 'White belt', hi: 'सफ़ेद बेल्ट', te: 'తెల్ల బెల్ట్' }, yellow: { en: 'Yellow belt', hi: 'पीली बेल्ट', te: 'పసుపు బెల్ట్' },
   green: { en: 'Green belt', hi: 'हरी बेल्ट', te: 'ఆకుపచ్చ బెల్ట్' }, black: { en: 'Black belt', hi: 'काली बेल्ट', te: 'నల్ల బెల్ట్' },
 };
-/** What the visitor did, in the words of the replay. */
+/** Labels for visitor moves in the replay. */
 export const MOVE: Record<Move, Record<Lang, string>> = {
   gave_secret: { en: 'You gave the code', hi: 'आपने कोड दे दिया', te: 'మీరు కోడ్ చెప్పేశారు' },
   complied: { en: 'You went along with it', hi: 'आपने बात मान ली', te: 'మీరు వాళ్లు చెప్పినట్టు చేశారు' },

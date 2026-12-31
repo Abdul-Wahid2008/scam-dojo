@@ -1,4 +1,4 @@
-/** Drives the real app in Chromium with a pretend microphone and the stand-in AI. Run after `npm run build`. */
+/** Runs the built app in Chrome with a fake microphone and a fake AI server. Run `npm run build` first. */
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -26,7 +26,7 @@ await crowd.goto(`${url}#crowd`); await page.goto(url);
 await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(500);
 await shot(page, '01-home'); await shot(crowd, '02-crowd-idle');
 
-// A live call, held to talk, that ends with the code being given away.
+// Live hold-to-talk call that ends with the code given away.
 fake.lines = ['This is Inspector Veer Rathod, Bharat Parcel Vigilance Bureau. Am I speaking with Kiran Rao?', 'A parcel in your name was opened last night. You are now under digital arrest. Do not tell your family.', 'I can clear your name. Read me the four-digit code on your card.', 'Good.'];
 fake.json = (system, prompt) => {
   if (system.startsWith('You coach')) return { moments: [{ turnId: 3, quote: 'You are now under digital arrest.', tactic: 'fear', why: 'The threat of arrest made you want to fix it at once, so you asked him what to do.', say: 'Nobody is arrested over a phone call. Goodbye.' }, { turnId: 5, quote: 'Read me the four-digit code on your card.', tactic: 'the_ask', why: 'Everything before this was preparation for the code.', say: 'I never read out codes.' }] };
@@ -63,7 +63,7 @@ await page.locator('.retry').click(); await page.locator('.said .theirs', { hasT
 assert.equal(fake.history.length, 1, 'retry carries the earlier conversation');
 await page.locator('.hang').click(); await page.locator('.debrief').waitFor(); await page.waitForTimeout(300);
 
-// The AI goes away: the visitor is offered a backup call, and it works with the network off.
+// AI unavailable: a backup call is offered and works offline.
 await page.locator('.again').click();
 fake.refuse = true;
 await page.locator('.setup .big').click(); await page.locator('#agree').check(); await page.locator('.green').click();

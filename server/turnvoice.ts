@@ -7,9 +7,8 @@ import { breaksRules, redact } from '../shared/safety.js';
 import { VoiceRefused } from './openrouter.js';
 
 /**
- * The second voice route. Each turn is two ordinary HTTPS requests: a model listens to the recording and writes the
- * caller's next line, then a speech model says it. Slower than a live link, but it works on networks that block
- * WebSockets, and the line is checked before anyone hears it.
+ * Fallback voice route for networks that block WebSockets. Each turn is two HTTPS requests: one model transcribes
+ * the recording and writes the next line, then a speech model reads it. Lines are checked before they are spoken.
  */
 export const TURN_ROUTE = 'turn-by-turn';
 
@@ -23,7 +22,7 @@ const format = (lang: Lang) => `
 ANSWER FORMAT
 Reply with JSON. "heard" is a faithful transcript of the listener's recording, or empty if there is none. "say" is your next line in character: only words to be spoken, no stage directions. Write both in ${LANG_NAME[lang].english}, using ${SCRIPT_NAME[lang]} script.`;
 
-/** Wraps 16 kHz mono 16-bit sound in a WAV header. */
+/** Adds a WAV header to 16-bit mono PCM. */
 export function wav(pcm: Buffer, rate = 16000): Buffer {
   const h = Buffer.alloc(44);
   h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16);
@@ -31,7 +30,7 @@ export function wav(pcm: Buffer, rate = 16000): Buffer {
   h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
   return Buffer.concat([h, pcm]);
 }
-/** Brings any speech model's sound to the 24 kHz the browser plays, smooth across chunk edges. */
+/** Resamples to the 24 kHz the browser plays, keeping state between chunks. */
 export function resampler(rate: number): (pcm: Buffer) => Buffer {
   if (rate === 24000) return (pcm) => pcm;
   const step = rate / 24000;
@@ -39,7 +38,7 @@ export function resampler(rate: number): (pcm: Buffer) => Buffer {
   return (pcm) => {
     for (let i = 0; i + 1 < pcm.length; i += 2) waiting.push(pcm.readInt16LE(i));
     const out: number[] = [];
-    // Averaging over one step keeps the high tones that 24 kHz cannot hold from turning into hiss.
+    // Average over one step to avoid aliasing.
     for (; Math.floor((k + 1) * step) - base < waiting.length; k++) {
       const from = Math.floor(k * step) - base, to = Math.floor((k + 1) * step) - base;
       let sum = 0;
@@ -66,10 +65,10 @@ const SPEECH_LEVEL = 500, SILENCE_MS = 800, LEAD_MS = 240, MIN_SPEECH_MS = 250;
 
 export type TurnReply = z.infer<typeof TurnReplySchema>;
 export interface TurnMessage { role: 'visitor' | 'caller'; text?: string; wav?: Buffer }
-/** What an AI service has to offer to carry a call turn by turn. */
+/** What a provider needs for turn-by-turn calls. */
 export interface TurnService {
   write(model: string, system: string, messages: TurnMessage[], schema: typeof TurnReplySchema, signal: AbortSignal): Promise<TurnReply>;
-  /** 16-bit mono sound, in pieces as it is made. */
+  /** Streams 16-bit mono PCM. */
   speak(model: string, text: string, voice: string, signal: AbortSignal): AsyncIterable<{ pcm: Uint8Array; rate: number }>;
 }
 
@@ -126,7 +125,7 @@ export function turnVoice(cfg: Config, service: TurnService): OpenVoice {
           if (closed) return; // the listener asked to stop
         }
         past.push({ role: 'visitor', text: heard });
-        // A line that breaks a rule is reported but never spoken. The call then asks for another.
+        // A line that breaks a rule is reported but not spoken; the call then asks for another.
         on.spoke(r.say);
         if (!breaksRules(r.say)) { past.push({ role: 'caller', text: r.say }); await speak(r.say, mine.signal); }
         if (!mine.signal.aborted && !closed) on.turnEnd(false);
@@ -147,7 +146,7 @@ export function turnVoice(cfg: Config, service: TurnService): OpenVoice {
       audio: (pcm) => {
         if (closed || !recording) return;
         if (o.mode === 'open') {
-          // Without headphones the microphone also hears the caller, so it only listens once the caller has finished.
+          // Ignore the microphone while the caller is talking, in case there are no headphones.
           if (Date.now() < talkingUntil + 200) { clear(); return; }
           const ms = pcm.length / BYTES_PER_MS, loud = loudness(pcm) > SPEECH_LEVEL;
           if (loud) { loudMs += ms; quietMs = 0; } else quietMs += ms;

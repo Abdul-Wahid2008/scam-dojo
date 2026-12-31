@@ -1,4 +1,4 @@
-"""The one prompt the coach is trained, tested and served with. Mirrors LOCAL_SYSTEM and localPrompt in server/coach.ts."""
+"""Prompt and answer format of the coach. Keep in sync with LOCAL_SYSTEM and localPrompt in server/coach.ts."""
 import json
 import re
 

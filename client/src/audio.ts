@@ -16,7 +16,7 @@ export class Mic {
   stop() { this.open = false; this.stream?.getTracks().forEach((t) => t.stop()); void this.ctx?.close(); this.ctx = undefined; }
 }
 
-/** Plays the caller through a phone-line filter with a soft training beep, so a recording can always be told from a real call. */
+/** Plays the caller through a phone-line filter, with a beep that marks it as a training call. */
 export class Speaker {
   private ctx = new AudioContext();
   private input: AudioNode;
@@ -59,7 +59,7 @@ export class Speaker {
 
 const deviceVoice = (lang: Lang) => window.speechSynthesis?.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
 export const deviceSpeaks = (lang: Lang) => !!deviceVoice(lang);
-/** Backup mode borrows the device's own voice when it has one for the language. */
+/** Backup mode: reads lines with the device's own voice, if it has one for the language. */
 export function sayWithDevice(text: string, lang: Lang, done: () => void): boolean {
   const synth = window.speechSynthesis;
   const voice = deviceVoice(lang);

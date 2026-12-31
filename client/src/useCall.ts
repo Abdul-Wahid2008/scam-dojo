@@ -19,7 +19,7 @@ export function useCall() {
   const ws = useRef<WebSocket | null>(null), mic = useRef<Mic | null>(null), speaker = useRef<Speaker | null>(null);
   const backup = useRef<BackupCall | null>(null), setup = useRef<Setup | null>(null), callId = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  /** The caller's own audio, line by line, so the replay can play it. Browser memory only, and never the visitor's voice. */
+  /** Caller audio per line, for the replay. Kept in browser memory; the visitor's voice is not stored. */
   const clips = useRef<{ byTurn: Map<number, ArrayBuffer[]>; loose: ArrayBuffer[]; now: number | null }>({ byTurn: new Map(), loose: [], now: null });
   const listen = useRef<Speaker | null>(null);
   const past = useRef<{ turns: Turn[]; points: GripPoint[] }>({ turns: [], points: [] });
@@ -36,7 +36,7 @@ export function useCall() {
 
   const send = (m: ClientMsg) => { if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m)); };
 
-  // ---- backup calls run entirely in the browser
+  // Backup calls (browser only)
   const showBackup = useCallback((c: BackupCall, speak: boolean) => {
     const lang = c.lang;
     if (c.ending) {
@@ -62,16 +62,16 @@ export function useCall() {
     showBackup(backup.current, true);
   }, [cleanUp, showBackup]);
 
-  // ---- live calls
+  // Live calls
   const startLive = useCallback(async (s: Setup, retry?: { callId: string; turnId: number }) => {
     cleanUp();
     setup.current = s; backup.current = null;
     if (!retry) clips.current = { byTurn: new Map(), loose: [], now: null };
     setView({ ...EMPTY, phase: 'connecting', live: true });
-    // Sound can arrive just before its words, so it waits in `loose` until the line has a number.
+    // Audio can arrive before its text, so keep it in `loose` until the line has an id.
     const keepClip = (turn: Turn, final: boolean) => {
       const c = clips.current;
-      if (!turn.text) { c.byTurn.delete(turn.id); c.loose = []; c.now = null; return; } // a blocked line is never replayed
+      if (!turn.text) { c.byTurn.delete(turn.id); c.loose = []; c.now = null; return; } // do not replay a blocked line
       if (!final && c.now !== turn.id) { c.byTurn.set(turn.id, c.loose); c.loose = []; c.now = turn.id; }
       if (final && c.now === turn.id) c.now = null;
     };
@@ -122,7 +122,7 @@ export function useCall() {
     if (s.mode === 'tap') startBackup(s, rewind(past.current.turns, past.current.points, turnId));
     else { const id = callId.current!; callId.current = null; void startLive(s, { callId: id, turnId }); }
   }, [startBackup, startLive]);
-  /** A finished pre-written call, for anyone who wants to see the replay before taking one. */
+  /** Loads a finished pre-written call to show the replay. */
   const sample = useCallback((s: Setup) => {
     cleanUp();
     setup.current = { ...s, mode: 'tap' };
@@ -142,7 +142,7 @@ export function useCall() {
   const hold = useCallback((on: boolean) => {
     if (!mic.current || !ws.current || mic.current.open === on) return;
     if (on) { send({ t: 'talk', on }); mic.current.open = true; }
-    else { // let the last syllable through before closing the turn
+    else { // short delay so the end of the sentence is sent
       const m = mic.current;
       setTimeout(() => { m.open = false; send({ t: 'talk', on: false }); }, 180);
     }

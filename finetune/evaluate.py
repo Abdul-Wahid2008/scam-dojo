@@ -1,4 +1,4 @@
-"""Prompt-only model against fine-tuned model on the same hand-written test set."""
+"""Compares the prompt-only and fine-tuned models on the test set in gold.jsonl."""
 import json
 import random
 import time
@@ -49,7 +49,7 @@ def summary(res):
 
 
 def compare(base, tuned, rounds=5000):
-    """Paired bootstrap: how much better is the tuned model, and could it be luck?"""
+    """Paired bootstrap on the accuracy difference."""
     a = {r["id"]: r["want"] == r["got"] for r in base}
     b = {r["id"]: r["want"] == r["got"] for r in tuned}
     ids, rng = sorted(a), random.Random(7)

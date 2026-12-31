@@ -14,7 +14,7 @@ const listen = (s: Server) => new Promise<number>((r) => s.listen(0, '127.0.0.1'
 const cleanups: (() => void)[] = [];
 afterEach(() => { cleanups.splice(0).forEach((f) => f()); });
 
-/** Speaks the documented event format. It cannot show that the real service behaves the same. */
+/** Fake OpenRouter server, based on the documented event format. The real service may differ. */
 async function setup(o: { status?: number; lines?: string[]; heard?: string[]; refuse?: number; say?: string[]; speech?: number[] } = {}) {
   const got: any[] = [], urls: string[] = [], auth: (string | undefined)[] = [], asks: any[] = [], wrote: any[] = [], spoken: any[] = [];
   const http = createServer((q, s) => { let b = ''; q.on('data', (c) => (b += c)).on('end', () => {
@@ -80,7 +80,7 @@ describe('OpenRouter', () => {
     c.send({ t: 'talk', on: true }); c.ws.send(Buffer.alloc(16000, 9)); await wait(20); c.send({ t: 'talk', on: false });
     await until(() => c.lines().length === 3); expect(c.lines()).toEqual(['నమస్తే', 'నా నంబర్ ••••', 'కోడ్ చెప్పండి']);
     await until(() => c.audio() === 9600);
-    expect(r.urls).toHaveLength(1); // the block is remembered, so the other live models are not tried
+    expect(r.urls).toHaveLength(1); // other live models are skipped after a block
     const sound = Buffer.from(r.wrote[1].messages.at(-1).content[0].input_audio.data, 'base64');
     expect(sound.toString('latin1', 0, 4)).toBe('RIFF'); expect(sound).toHaveLength(16044);
     expect(r.wrote[1].messages[2]).toEqual({ role: 'assistant', content: 'నమస్తే' });
@@ -104,7 +104,7 @@ describe('OpenRouter', () => {
   });
   it('hears the end of a sentence by itself in hands-free mode', async () => {
     const r = await setup({ status: 426, say: ['నమస్తే', 'సరే'], heard: ['', 'హలో'] }); const c = await r.call({ mode: 'open' }); await until(() => c.audio() > 0);
-    c.ws.send(Buffer.alloc(6400, 9)); await wait(500); // while the caller is still talking the microphone is ignored
+    c.ws.send(Buffer.alloc(6400, 9)); await wait(500); // ignored while the caller is talking
     for (let i = 0; i < 12; i++) c.ws.send(Buffer.alloc(1280, 9)); for (let i = 0; i < 22; i++) c.ws.send(Buffer.alloc(1280));
     await until(() => c.lines().length === 3); expect(c.lines()[1]).toBe('హలో'); expect(r.wrote).toHaveLength(2);
   });

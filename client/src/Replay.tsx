@@ -22,7 +22,7 @@ function useSize() {
 
 export interface ChartProps { lang: Lang; frames: Frame[]; at: number; hooked: number; first?: Frame[]; done: boolean; onPick?(i: number): void }
 
-/** The whole call as one telephone cord. Height and winding are the grip after each turn. */
+/** Draws the call as a cord. Height and winding show the grip after each turn. */
 export function CallCord({ lang, frames, at, hooked, first, done, onPick }: ChartProps) {
   const w = WORDS[lang], clip = useId(), [ref, { w: W, h: H }] = useSize();
   const wide = W > 700, radius = Math.max(9, Math.min(26, H * 0.062)), strand = radius * 0.46;
@@ -68,7 +68,7 @@ function Quoted({ text, quote }: { text: string; quote?: string }) {
   return i < 0 || !quote ? <>{text}</> : <>{text.slice(0, i)}<mark>{quote}</mark>{text.slice(i + quote.length)}</>;
 }
 
-/** What was said at this step, which tricks were in it, and what each did to the grip. */
+/** The line and reply at this step, the tricks used and the change in grip. */
 export function Exchange({ lang, frames, at, moments, title, children }: { lang: Lang; frames: Frame[]; at: number; moments: Moment[]; title?: string; children?: ReactNode }) {
   const { line, reply } = exchangeAt(frames, at), f = frames[at], before = reply && line ? frames.findIndex((x) => x.turn.id === line.id) : at;
   const by = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(Math.round(d))}`;
@@ -85,7 +85,7 @@ export function Exchange({ lang, frames, at, moments, title, children }: { lang:
   );
 }
 
-/** Walks through the call by itself and stops at the hooked moment. */
+/** Plays through the call and stops at the hooked moment. */
 export function useReplay(frames: Frame[], hooked: number) {
   const stop = hooked >= 0 ? hooked : frames.length - 1;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

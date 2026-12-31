@@ -1,6 +1,6 @@
 import type { L10n, Lang, ScenarioId, TacticId } from './types.js';
 
-/** The only "secret" in the whole product. It is invented and unlocks nothing. */
+/** Made-up code the caller tries to get. It unlocks nothing. */
 export const PRACTICE_CODE = '7315';
 
 export interface Stage {
@@ -16,11 +16,11 @@ export interface Scenario {
   blurb: L10n;
   /** Invented caller. */
   caller: { name: string; org: string; voice: string; shown: { name: L10n; org: L10n } };
-  /** Character the visitor plays, so nobody uses their own details. */
+  /** Character the visitor plays instead of using their own details. */
   card: L10n;
   /** Background for the voice actor. */
   brief: string;
-  /** Good arc through the tactics; retrieval may reorder the middle. */
+  /** Default order of tactics. Retrieval may reorder the middle. */
   arc: TacticId[];
   stages: Stage[];
 }
