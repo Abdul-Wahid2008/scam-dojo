@@ -9,9 +9,12 @@
     "dev": "tsx watch --env-file-if-exists=.env server/main.ts",
     "dev:web": "vite",
     "doctor": "tsx --env-file-if-exists=.env scripts/doctor.ts",
+    "record": "tsx scripts/record-call.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "test:browser": "tsx tests/browser.ts",
+    "test:online": "tsx tests/online.ts",
+    "build:online": "vite build --mode online",
     "build:preview": "vite build --mode preview && tsx scripts/preview.ts"
   },
   "license": "MIT",

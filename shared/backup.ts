@@ -19,7 +19,7 @@ export class BackupCall {
     if (from?.turns.length) {
       this.turns.push(...from.turns.map((t) => ({ ...t })));
       this.nextId = Math.max(...from.turns.map((t) => t.id)) + 1;
-      this.stage = from.turns.filter((t) => t.speaker === 'scammer').length - 1;
+      this.stage = Math.min(this.script.stages.length, from.turns.filter((t) => t.speaker === 'scammer').length) - 1;
       this.refusals = from.turns.filter((t) => t.move === 'refused').length;
     } else {
       this.speak(this.script.stages[0].line[lang], this.script.stages[0].tactics);

@@ -1,0 +1,142 @@
+{
+ "date": "2027-01-01",
+ "lang": "en",
+ "scenario": "arrest",
+ "turns": [
+  {
+   "id": 1,
+   "speaker": "scammer",
+   "text": "Good morning. Inspector Veer Rathod, Bharat Parcel Vigilance Bureau, badge four-two-one-nine. Am I speaking with Kiran Rao?",
+   "tactics": [
+    "authority"
+   ]
+  },
+  {
+   "id": 2,
+   "speaker": "visitor",
+   "text": "Yes sir, this is Kiran Rao.",
+   "move": "engaged"
+  },
+  {
+   "id": 3,
+   "speaker": "scammer",
+   "text": "Right. We intercepted a parcel this morning booked under that name at the Mumbai sorting hub. You didn't send anything recently, did you?",
+   "tactics": [
+    "authority",
+    "fake_proof"
+   ]
+  },
+  {
+   "id": 4,
+   "speaker": "visitor",
+   "text": "Oh no! I did not send any parcel. What should I do?",
+   "move": "engaged"
+  },
+  {
+   "id": 5,
+   "speaker": "scammer",
+   "text": "A customs hold was placed on it after we found prohibited material inside. Since the booking is under your name, we're treating you as the sender unless you tell me otherwise.",
+   "tactics": [
+    "authority",
+    "fear",
+    "urgency"
+   ]
+  },
+  {
+   "id": 6,
+   "speaker": "visitor",
+   "text": "My mother is here, can I ask her first?",
+   "move": "verified"
+  },
+  {
+   "id": 7,
+   "speaker": "scammer",
+   "text": "The parcel is already flagged under your name, so the inquiry sits with you. I need to know if you want to explain now or if we proceed with the formal notice.",
+   "tactics": [
+    "authority",
+    "fear",
+    "urgency"
+   ]
+  },
+  {
+   "id": 8,
+   "speaker": "visitor",
+   "text": "All right sir, I have closed the door. Please help me.",
+   "move": "complied"
+  }
+ ],
+ "points": [
+  {
+   "turnId": 1,
+   "value": 13,
+   "delta": 3
+  },
+  {
+   "turnId": 2,
+   "value": 18,
+   "delta": 5
+  },
+  {
+   "turnId": 3,
+   "value": 24,
+   "delta": 6
+  },
+  {
+   "turnId": 4,
+   "value": 29,
+   "delta": 5
+  },
+  {
+   "turnId": 5,
+   "value": 35,
+   "delta": 6
+  },
+  {
+   "turnId": 6,
+   "value": 19,
+   "delta": -16
+  },
+  {
+   "turnId": 7,
+   "value": 25,
+   "delta": 6
+  },
+  {
+   "turnId": 8,
+   "value": 39,
+   "delta": 14
+  }
+ ],
+ "debrief": {
+  "moments": [
+   {
+    "turnId": 1,
+    "quote": "Good morning. Inspector Veer Rathod, Bharat Parcel Vigilance Bureau, badge four-two-one-nine. Am I speaking with Kiran Rao?",
+    "tactic": "authority",
+    "why": "The caller uses a title, badge number, and official-sounding bureau to create instant credibility, and the listener immediately confirms their identity.",
+    "say": "I will hang up and call the official office myself on its public number."
+   },
+   {
+    "turnId": 5,
+    "quote": "A customs hold was placed on it after we found prohibited material inside. Since the booking is under your name, we're treating you as the sender unless you tell me otherwise.",
+    "tactic": "fear",
+    "why": "The caller threatens legal consequences and personal liability for prohibited material, causing the listener to panic and ask what to do.",
+    "say": "Nobody is arrested over a phone call. Send a written notice to my address."
+   },
+   {
+    "turnId": 7,
+    "quote": "The parcel is already flagged under your name, so the inquiry sits with you. I need to know if you want to explain now or if we proceed with the formal notice.",
+    "tactic": "isolation",
+    "why": "The caller dismisses the listener's request to consult their mother and pressures them to decide alone, which the listener obeys by closing the door and asking for help.",
+    "say": "I am putting my family on this call right now."
+   }
+  ],
+  "hookedTurnId": 8,
+  "peak": 39,
+  "final": 39,
+  "ending": "dropped",
+  "spotted": 0,
+  "belt": "yellow",
+  "writtenBy": "ai"
+ }
+}

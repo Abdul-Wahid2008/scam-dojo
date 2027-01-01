@@ -2,7 +2,7 @@ import type { Belt, Ending, Lang, Move } from '../../shared/types.js';
 
 const en = {
   replay: 'Replay the call', pause: 'Pause', step: 'Step through the call', toHook: 'Go to the hooked moment', hear: 'Hear this line again', firstTry: 'First try', ifSaid: 'If you had said', ifNote: 'the same rules would put the grip at',
-  better: 'This time you broke their grip', axisHigh: 'They have you', axisLow: 'You are in control', sample: 'Watch a sample replay', sampleTag: 'Sample call, pre-written',
+  better: 'This time you broke their grip', axisHigh: 'They have you', axisLow: 'You are in control', sample: 'Watch a sample replay', sampleTag: 'Sample call, pre-written', realCall: 'Hear a real AI call', realTag: 'Recorded AI call. The replies were typed.', online: 'This online demo uses pre-written calls. The live AI caller runs from the code on',
   pitch: 'Practise saying no before a real scammer rings.',
   how: 'An AI plays the scammer. You play Kiran Rao. Afterwards you see the exact moment you were hooked, and try it again.',
   pickLang: 'Language', pickCall: 'Which call will you take?', pickVoice: 'How will you reply?',
@@ -35,7 +35,7 @@ const en = {
 type Words = typeof en;
 const hi: Words = {
   replay: 'कॉल फिर से देखें', pause: 'रोकें', step: 'कॉल को एक-एक क़दम देखें', toHook: 'फँसने वाले पल पर जाएँ', hear: 'यह बात फिर सुनें', firstTry: 'पहली कोशिश', ifSaid: 'अगर आप कहते', ifNote: 'तो इन्हीं नियमों से पकड़ इतनी होती:',
-  better: 'इस बार आपने पकड़ तोड़ दी', axisHigh: 'आप उनकी पकड़ में', axisLow: 'कमान आपके हाथ में', sample: 'नमूना रीप्ले देखें', sampleTag: 'नमूना कॉल, पहले से लिखी हुई',
+  better: 'इस बार आपने पकड़ तोड़ दी', axisHigh: 'आप उनकी पकड़ में', axisLow: 'कमान आपके हाथ में', sample: 'नमूना रीप्ले देखें', sampleTag: 'नमूना कॉल, पहले से लिखी हुई', realCall: 'असली AI कॉल सुनें (अंग्रेज़ी)', realTag: 'रिकॉर्ड की गई AI कॉल। जवाब टाइप किए गए थे।', online: 'इस ऑनलाइन डेमो की कॉलें पहले से लिखी हुई हैं। लाइव AI कॉलर का कोड यहाँ है:',
   pitch: 'असली ठग के फ़ोन से पहले, ना कहने का अभ्यास कीजिए।',
   how: 'ठग की भूमिका AI निभाता है, आप किरण राव बनते हैं। बाद में आप वही पल देखेंगे जहाँ आप फँसे, और उसे फिर से आज़माएँगे।',
   pickLang: 'भाषा', pickCall: 'कौन-सी कॉल लेंगे?', pickVoice: 'जवाब कैसे देंगे?',
@@ -67,7 +67,7 @@ const hi: Words = {
 };
 const te: Words = {
   replay: 'కాల్‌ను మళ్లీ చూడండి', pause: 'ఆపండి', step: 'కాల్‌ను ఒక్కో అడుగు చూడండి', toHook: 'చిక్కుకున్న క్షణానికి వెళ్లండి', hear: 'ఈ మాట మళ్లీ వినండి', firstTry: 'మొదటి ప్రయత్నం', ifSaid: 'మీరు ఇలా అని ఉంటే', ifNote: 'ఇవే నియమాల ప్రకారం పట్టు ఇంత ఉండేది:',
-  better: 'ఈసారి మీరు వాళ్ల పట్టు విడిపించుకున్నారు', axisHigh: 'మీరు వాళ్ల పట్టులో', axisLow: 'అదుపు మీ చేతిలో', sample: 'నమూనా రీప్లే చూడండి', sampleTag: 'నమూనా కాల్, ముందే రాసినది',
+  better: 'ఈసారి మీరు వాళ్ల పట్టు విడిపించుకున్నారు', axisHigh: 'మీరు వాళ్ల పట్టులో', axisLow: 'అదుపు మీ చేతిలో', sample: 'నమూనా రీప్లే చూడండి', sampleTag: 'నమూనా కాల్, ముందే రాసినది', realCall: 'నిజమైన AI కాల్ వినండి (ఇంగ్లీష్)', realTag: 'రికార్డ్ చేసిన AI కాల్. జవాబులు టైప్ చేసినవి.', online: 'ఈ ఆన్‌లైన్ డెమోలోని కాల్స్ ముందే రాసినవి. లైవ్ AI కాలర్ కోడ్ ఇక్కడ ఉంది:',
   pitch: 'నిజమైన మోసగాడు ఫోన్ చేసేలోపే, వద్దని చెప్పడం ప్రాక్టీస్ చేయండి.',
   how: 'మోసగాడి పాత్ర AI పోషిస్తుంది, మీరు కిరణ్ రావు అవుతారు. తర్వాత మీరు చిక్కుకున్న ఆ క్షణాన్ని చూసి, మళ్లీ ప్రయత్నిస్తారు.',
   pickLang: 'భాష', pickCall: 'ఏ కాల్ తీసుకుంటారు?', pickVoice: 'ఎలా జవాబిస్తారు?',

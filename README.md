@@ -1,7 +1,22 @@
 # Scam Dojo
 Scam Dojo lets you practise handling scam calls. You answer a live call from an AI scammer in Telugu, Hindi or English, and it responds to what you say. Afterwards you see the moment you were hooked, why it worked and what to say instead, and you can try again from there.
 
-It runs on one laptop, for one visitor at a time, with a second screen for the crowd.
+**[Try the online demo](https://abdul-wahid2008.github.io/scam-dojo/)**. It needs no key or microphone. You can hear a recorded AI call and take pre-written calls in all three languages. The live AI caller runs on your own computer, with the steps below.
+
+![The replay stops at the reply that hooked the visitor and shows what a refusal would have scored](docs/images/hooked-moment.png)
+
+The full app runs on one laptop, for one visitor at a time, with a second screen for the crowd.
+
+## What works today
+| Part | State on 1 January 2027 |
+|---|---|
+| AI caller that speaks and adapts, in three languages | Run for real with typed replies |
+| AI coach, with quotes checked against the call | Run for real |
+| Replay, what-if score, try again, compare two tries | Done |
+| Pre-written calls that work offline | Done |
+| Speaking to the caller through the microphone | Built, not yet tested with the real AI |
+| Fine-tuned coach | Data and notebook ready, training not yet run |
+| Native-speaker check of the Telugu and Hindi | Not done yet |
 
 ## Start it
 You need [Node.js 22 or newer](https://nodejs.org) and Chrome.
@@ -40,6 +55,7 @@ A free Google key covers everything, within daily limits; Google may use free-ti
 | Retrieval (BM25 over words and character pieces) | `shared/retrieval.ts` |
 | Grip meter and belts | `shared/grip.ts` |
 | Replay: steps, what-if, comparing two tries | `shared/replay.ts`, `client/src/Replay.tsx` |
+| Recorded AI call on the first screen | `scripts/record-call.ts`, `client/public/real-call/` |
 | Telephone cord drawing | `client/src/coil.ts` |
 | Safety filters | `shared/safety.ts` |
 | Voice link, reconnecting | `server/ai.ts` (Google), `server/openrouter.ts`, `server/call.ts` |
@@ -67,6 +83,9 @@ llama-server -m gemma-4-E4B-it-Q4_K_M.gguf --lora coach-lora.gguf --port 8090 -c
 ```
 
 ## Tests
-`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `python3 finetune/test_pipeline.py`. They use fake AI services, so they check the app itself and not the quality of the AI. `npm run doctor` tests the real models.
+`npm test` (server, safety, scoring), `npm run test:browser` (the whole app in Chrome), `npm run test:online` (the online demo; run `npm run build:online` first), `python3 finetune/test_pipeline.py`. They use fake AI services, so they check the app itself and not the quality of the AI. `npm run doctor` tests the real models.
+
+## Online demo
+Every push to `main` builds the demo and publishes it with GitHub Pages (`.github/workflows/pages.yml`). It is a set of plain files: no server, no key and nothing to pay for. To replace the recorded call, start the app with a key and run `npm run record` with your typed replies. The current recording used free models on OpenRouter for the words and the voice, which are not the models the app uses by default.
 
 See [docs/LAPTOP_TEST.md](docs/LAPTOP_TEST.md) for the first real test, [docs/DEMO.md](docs/DEMO.md) for the event and [docs/RISKS.md](docs/RISKS.md) for what can go wrong and what remains.

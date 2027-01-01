@@ -15,6 +15,9 @@ jobs:
       - run: npm run build
       - run: npm run test:browser
         env: { CHROME: /usr/bin/google-chrome }
+      - run: npm run build:online
+      - run: npm run test:online
+        env: { CHROME: /usr/bin/google-chrome }
       - run: python3 finetune/test_pipeline.py
       - run: npm audit --omit=dev --audit-level=high
   image:

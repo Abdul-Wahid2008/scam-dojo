@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackupCall, rewind, type Choice, type ReplyKind } from '../../shared/backup.js';
 import { buildDebrief, START_GRIP } from '../../shared/grip.js';
 import type { ClientMsg, Debrief, Ending, GripPoint, Lang, ScenarioId, ServerMsg, Turn } from '../../shared/types.js';
+import { hushRecorded, playRecorded, type RecordedCall } from './recorded.js';
 import { deviceSpeaks, hushDevice, Mic, sayWithDevice, Speaker } from './audio.js';
 
 export type ReplyMode = 'hold' | 'open' | 'tap';
@@ -22,6 +23,8 @@ export function useCall() {
   /** Caller audio per line, for the replay. Kept in browser memory; the visitor's voice is not stored. */
   const clips = useRef<{ byTurn: Map<number, ArrayBuffer[]>; loose: ArrayBuffer[]; now: number | null }>({ byTurn: new Map(), loose: [], now: null });
   const listen = useRef<Speaker | null>(null);
+  /** The visitor is watching a saved call, so its sound files are used. */
+  const saved = useRef(false);
   const past = useRef<{ turns: Turn[]; points: GripPoint[] }>({ turns: [], points: [] });
 
   const cleanUp = useCallback(() => {
@@ -30,7 +33,7 @@ export function useCall() {
     speaker.current?.close(); speaker.current = null;
     timers.current.forEach(clearTimeout); timers.current = [];
     listen.current?.close(); listen.current = null;
-    hushDevice();
+    hushDevice(); hushRecorded();
   }, []);
   useEffect(() => cleanUp, [cleanUp]);
 
@@ -56,6 +59,7 @@ export function useCall() {
 
   const startBackup = useCallback((s: Setup, from?: { turns: Turn[]; points: GripPoint[] }) => {
     cleanUp();
+    saved.current = false;
     setup.current = { ...s, mode: 'tap' };
     backup.current = new BackupCall(s.scenario, s.lang, from);
     setView({ ...EMPTY, phase: 'call' });
@@ -65,7 +69,7 @@ export function useCall() {
   // Live calls
   const startLive = useCallback(async (s: Setup, retry?: { callId: string; turnId: number }) => {
     cleanUp();
-    setup.current = s; backup.current = null;
+    setup.current = s; backup.current = null; saved.current = false;
     if (!retry) clips.current = { byTurn: new Map(), loose: [], now: null };
     setView({ ...EMPTY, phase: 'connecting', live: true });
     // Audio can arrive before its text, so keep it in `loose` until the line has an id.
@@ -125,15 +129,25 @@ export function useCall() {
   /** Loads a finished pre-written call to show the replay. */
   const sample = useCallback((s: Setup) => {
     cleanUp();
+    saved.current = false;
     setup.current = { ...s, mode: 'tap' };
     const c = new BackupCall(s.scenario, s.lang);
     for (const k of ['comply', 'hesitate', 'comply', 'comply', 'comply'] as const) c.reply(k);
     past.current = { turns: c.turns, points: c.meter.points };
     setView({ ...EMPTY, phase: 'debrief', turns: c.turns, points: c.meter.points, grip: c.meter.value, ending: c.ending, debrief: buildDebrief(c.turns, c.meter, c.ending!, s.lang) });
   }, [cleanUp]);
-  const canHear = useCallback((turn: Turn, lang: Lang) => setup.current?.mode === 'tap' ? deviceSpeaks(lang) : !!clips.current.byTurn.get(turn.id)?.length, []);
+  /** Loads a saved call with a real AI caller. */
+  const recorded = useCallback((c: RecordedCall) => {
+    cleanUp();
+    saved.current = true;
+    setup.current = { lang: c.lang, scenario: c.scenario, mode: 'tap', pin: '' };
+    past.current = { turns: c.turns, points: c.points };
+    setView({ ...EMPTY, phase: 'debrief', turns: c.turns, points: c.points, grip: c.debrief.final, ending: c.debrief.ending, debrief: c.debrief });
+  }, [cleanUp]);
+  const canHear = useCallback((turn: Turn, lang: Lang) => saved.current || (setup.current?.mode === 'tap' ? deviceSpeaks(lang) : !!clips.current.byTurn.get(turn.id)?.length), []);
   const hear = useCallback((turn: Turn, lang: Lang) => {
     listen.current?.close(); listen.current = null;
+    if (saved.current) { void playRecorded(turn.id); return; }
     if (setup.current?.mode === 'tap') { sayWithDevice(turn.text, lang, () => {}); return; }
     const sp = new Speaker(); listen.current = sp;
     void sp.resume(); clips.current.byTurn.get(turn.id)?.forEach((b) => sp.push(b));
@@ -158,5 +172,5 @@ export function useCall() {
   }, [cleanUp, showBackup, view.phase]);
   const reset = useCallback(() => { cleanUp(); backup.current = null; callId.current = null; past.current = { turns: [], points: [] }; setView(EMPTY); }, [cleanUp]);
   const fallBack = useCallback(() => startBackup(setup.current!), [startBackup]);
-  return { view, setup, start, retry, choose, hold, type, spot, hangup, reset, fallBack, sample, hear, canHear };
+  return { view, setup, start, retry, choose, hold, type, spot, hangup, reset, fallBack, sample, recorded, hear, canHear };
 }

@@ -123,3 +123,4 @@ details li { background: #F3F1EA; border-radius: 12px; padding: 10px 16px; displ
 .crowd.replaying { height: 100vh; grid-template-rows: auto auto 1fr; } .replaying figure { width: 11vw; } .replaying header b { max-width: 26em; }
 .replaying .exchange { max-width: none; min-height: 31vh; } .replaying .exchange h2 { font-size: 5vw; } .replaying .exchange .mine { font-size: 1.9vw; margin: 0; } .replaying .causes { font-size: 1.7vw; } .replaying .theirs { max-width: 42em; font-size: 2.1vw; } .replaying .axis { font-size: 1.2vw; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.note a { color: inherit; font-weight: 600; }

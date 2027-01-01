@@ -21,7 +21,7 @@ Laptop and charger, wired headset with a microphone, HDMI cable, phone hotspot a
 4. Let the replay run; the crowd screen follows it. It stops at the hooked moment. Read it together, have them say the counter-line aloud, then press **Try again from here**.
 5. The second replay shows both tries. Point at the gap.
 
-Nobody at the table? Press **Watch a sample replay** on the first screen.
+Nobody at the table? Press **Hear a real AI call** on the first screen. It plays a recorded call with the caller's voice and needs no internet. **Watch a sample replay** is shorter and silent.
 
 If anyone looks upset, press **Hang up** and tell them it was practice. Under 18: tap replies only.
 

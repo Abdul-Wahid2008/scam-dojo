@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TACTICS } from '../../shared/tactics.js';
 import { exchangeAt, forkAt, ifRefused, type Frame } from '../../shared/replay.js';
-import type { Lang, Moment } from '../../shared/types.js';
+import type { Lang, Moment, Turn } from '../../shared/types.js';
 import { HandsetShape, Strands } from './Cord.js';
 import { smooth, wind } from './coil.js';
 import { MOVE, WORDS } from './words.js';
@@ -86,19 +86,24 @@ export function Exchange({ lang, frames, at, moments, title, children }: { lang:
 }
 
 /** Plays through the call and stops at the hooked moment. */
-export function useReplay(frames: Frame[], hooked: number) {
+export function useReplay(frames: Frame[], hooked: number, speak?: (turn: Turn) => Promise<void>) {
   const stop = hooked >= 0 ? hooked : frames.length - 1;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [at, setAt] = useState(calm ? stop : 0), [playing, setPlaying] = useState(!calm && frames.length > 1), [done, setDone] = useState(calm || frames.length < 2);
   const pace = Math.max(800, Math.min(2200, 20000 / frames.length));
   useEffect(() => {
     if (!playing) return;
-    const t = setTimeout(() => {
+    let left = false, t: ReturnType<typeof setTimeout>;
+    const step = () => {
       const next = Math.min(frames.length - 1, at + 1);
       setAt(next);
       if (next === stop || next === frames.length - 1) { setPlaying(false); setDone(true); }
-    }, pace);
-    return () => clearTimeout(t);
+    };
+    // With sound, a caller line stays up until it has been heard.
+    const turn = frames[at].turn;
+    if (speak && turn.speaker === 'scammer') void speak(turn).then(() => { if (!left) t = setTimeout(step, 350); });
+    else t = setTimeout(step, pace);
+    return () => { left = true; clearTimeout(t); };
   }, [playing, at, frames.length, stop, pace]);
   return {
     at, playing, done,
