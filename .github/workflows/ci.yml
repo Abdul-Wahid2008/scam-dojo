@@ -30,3 +30,18 @@ jobs:
           docker run -d --name dojo -p 8080:8080 -e ACCESS_PIN=123456 scam-dojo
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root"'
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm run setup
+      - run: npm run typecheck
+      - run: npm test
+      - name: The built app starts
+        shell: bash
+        run: |
+          npm start &
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/ | grep -q '<div id="root"'

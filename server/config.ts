@@ -10,11 +10,11 @@ const Env = z.object({
   /** For tests: base URL of the fake server. */
   GEMINI_BASE_URL: z.string().optional(),
   /** Tried in order. `turn-by-turn` is the slower route that needs no live link. */
-  LIVE_MODELS: list('gemini-4-live,gemini-live-1,gemini-3.8-live,turn-by-turn'),
+  LIVE_MODELS: list('gemini-4-live,gemini-live-1,turn-by-turn'),
   TURN_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
   SPEECH_MODELS: list('gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts,fish-audio/s2.1-pro-free:free'),
   DIRECTOR_MODELS: list('gemini-3.5-flash-lite,gemini-3.8-flash'),
-  COACH_MODELS: list('gemini-helium,gemini-4-hydrogen,gemini-3.8-flash'),
+  COACH_MODELS: list('gemini-helium,gemini-3.8-flash,gemini-3.5-flash-lite'),
   /** Optional: your fine-tuned coach behind llama-server or any OpenAI-style endpoint. */
   LOCAL_COACH_URL: z.string().optional(),
   LOCAL_COACH_MODEL: z.string().default('scam-dojo-coach'),
@@ -43,3 +43,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('HOST is open to the network, so set ACCESS_PIN to at least 6 characters. Without it strangers could spend your AI quota.');
   return cfg;
 }
+
+/** Half of the remaining time while there is another model to try, all of it for the last one. */
+export const shareOfTime = (left: number, modelsLeft: number) => (modelsLeft > 1 ? left / 2 : left);

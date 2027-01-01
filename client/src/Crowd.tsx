@@ -3,7 +3,7 @@ import { buildFrames } from '../../shared/replay.js';
 import { SCENARIOS } from '../../shared/scenarios.js';
 import { TACTICS } from '../../shared/tactics.js';
 import { BeltPicture, Cord } from './Cord.js';
-import { IDLE, watchCrowd, type CrowdState } from './crowd.js';
+import { IDLE, watchCrowd, type CrowdState } from './crowdLink.js';
 import { CallCord, Exchange, heatStyle, isHot } from './Replay.js';
 import { BELT, ENDING, WORDS } from './words.js';
 

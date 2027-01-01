@@ -1,6 +1,6 @@
 import { ActivityHandling, GoogleGenAI, Modality, type LiveServerMessage, type Session } from '@google/genai';
 import { z } from 'zod';
-import { providerOf, type Config } from './config.js';
+import { providerOf, shareOfTime, type Config } from './config.js';
 import { LiveBlocked, openRouterGenerator, openRouterLive, openRouterTurns, VoiceRefused, withTurnRoute } from './openrouter.js';
 import { TURN_ROUTE, turnVoice, type TurnService } from './turnvoice.js';
 import type { Lang, Turn } from '../shared/types.js';
@@ -17,8 +17,8 @@ export function generator(ai: GoogleGenAI, models: string[]): Generate {
   return async (schema, system, prompt, timeoutMs) => {
     const deadline = Date.now() + timeoutMs;
     let last: unknown = new Error('no model configured');
-    for (const model of models) {
-      const left = deadline - Date.now();
+    for (const [i, model] of models.entries()) {
+      const left = shareOfTime(deadline - Date.now(), models.length - i);
       if (left < 300) break;
       try {
         const res = await ai.models.generateContent({

@@ -25,6 +25,7 @@ export interface CallDeps {
   models: string[];
   steering: boolean;
   maxSeconds: number;
+  silenceMs?: number;
   send(msg: ServerMsg): void;
   sendAudio(pcm: Buffer): void;
   /** Reports an error for a call that never started. */
@@ -58,6 +59,7 @@ export class Call {
   private renewSoon = false;
   private modelIndex = 0;
   private clock?: NodeJS.Timeout;
+  private silence?: NodeJS.Timeout;
   private started = Date.now();
   private replyStarted = 0;
   private playingUntil = 0;
@@ -83,6 +85,15 @@ export class Call {
     this.d.send({ t: 'ready', callId: this.id, maxSeconds: this.d.maxSeconds, history: this.turns, grip: this.meter.value });
     this.clock = setTimeout(() => void this.end('time_up'), this.d.maxSeconds * 1000);
     this.link!.text(this.turns.length ? RETRY_CUE : OPEN_CUE);
+    this.silence = setTimeout(() => this.skipSilentModel(), this.d.silenceMs ?? 8000);
+  }
+  /** Some models connect but never speak. Move on to the next one. */
+  private skipSilentModel() {
+    if (this.ended || this.voiceHeard || this.reconnecting || this.modelIndex >= this.d.models.length - 1) return;
+    this.d.log('voice_silent', { model: this.d.models[this.modelIndex] });
+    this.modelIndex++;
+    const old = this.link;
+    void this.recover(undefined, false).finally(() => { if (old !== this.link) old?.close(); });
   }
 
   private system() { return actorPrompt(this.o.scenario, this.o.lang, this.direction); }
@@ -112,13 +123,13 @@ export class Call {
     throw last;
   }
 
-  private async recover(reason?: string): Promise<void> {
+  private async recover(reason?: string, resume = true): Promise<void> {
     if (this.ended || this.reconnecting) return;
     if (reason === 'no_credit' || reason === 'no_access') return this.lost(reason);
     this.reconnecting = true;
     // A drop right after a steer probably means the model does not support it, so turn steering off.
     if (this.steeredAt && Date.now() - this.steeredAt < 4000) { this.steering = false; this.d.log('steering_off'); }
-    const handle = this.link?.resumeHandle();
+    const handle = resume ? this.link?.resumeHandle() : undefined;
     this.closeScammerTurn();
     this.d.send({ t: 'flush' });
     this.d.send({ t: 'notice', code: 'reconnecting' });
@@ -129,7 +140,7 @@ export class Call {
         this.reconnecting = false;
         if (this.ended) { this.link?.close(); return; }
         this.d.send({ t: 'notice', code: 'reconnected' });
-        this.link!.text(RETRY_CUE);
+        this.link!.text(this.turns.some((t) => t.speaker === 'scammer') ? RETRY_CUE : OPEN_CUE);
         return;
       } catch { await new Promise((r) => setTimeout(r, 400 * this.reconnects)); }
     }
@@ -284,7 +295,7 @@ export class Call {
     this.finishing = true;
     this.closeVisitorTurn(); this.closeScammerTurn();
     this.ended = true;
-    clearTimeout(this.clock);
+    clearTimeout(this.clock); clearTimeout(this.silence);
     this.link?.close();
     this.d.send({ t: 'flush' });
     this.d.send({ t: 'ended', ending });
@@ -303,5 +314,5 @@ export class Call {
     this.d.log('call_done', { ending: final, seconds: Math.round((Date.now() - this.started) / 1000), turns: turns.length, coach: ai?.length ? 'ai' : 'cards', replyMedianMs: sorted[Math.floor(sorted.length / 2)] ?? null, replies: sorted.length });
   }
   /** The browser disconnected. */
-  abandon() { if (this.ended) return; this.ended = true; clearTimeout(this.clock); this.link?.close(); this.d.log('abandoned'); }
+  abandon() { if (this.ended) return; this.ended = true; clearTimeout(this.clock); clearTimeout(this.silence); this.link?.close(); this.d.log('abandoned'); }
 }

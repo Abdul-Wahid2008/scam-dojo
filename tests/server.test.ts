@@ -194,6 +194,15 @@ describe('coach checks', () => {
   });
 });
 
+describe('a model that connects but never speaks', () => {
+  it('is skipped for the next one', async () => {
+    await boot(); const v = await new Visitor().start(); await until(() => fake.setups.length === 1);
+    fake.lines = ['Hello from Suvarna Lotus Bank.']; await until(() => v.finals().length === 1, 12000);
+    expect(fake.setups[1].model).toContain('gemini-live-1'); expect(fake.setups[1].sessionResumption?.handle).toBeUndefined();
+    expect(fake.texts[1]).toBe(fake.texts[0]);
+  }, 15000);
+});
+
 describe('Google without a live link', () => {
   it('listens, writes and speaks turn by turn with the same key', async () => {
     fake.noLive = true; fake.lines = ['Hello from Suvarna Lotus Bank.', 'Please stay on the line.']; fake.heard = [''];

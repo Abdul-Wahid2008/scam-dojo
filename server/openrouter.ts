@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 import { z } from 'zod';
 import type { Turn } from '../shared/types.js';
 import type { Generate, OpenVoice } from './ai.js';
-import type { Config } from './config.js';
+import { shareOfTime, type Config } from './config.js';
 import type { TurnService } from './turnvoice.js';
 import voices from './voices.json' with { type: 'json' };
 
@@ -48,8 +48,8 @@ export function openRouterGenerator(cfg: Config, models: string[]): Generate {
   return async (schema, system, prompt, timeoutMs) => {
     const deadline = Date.now() + timeoutMs;
     let last: unknown = new Error('no model configured');
-    for (const model of models) {
-      const left = deadline - Date.now();
+    for (const [i, model] of models.entries()) {
+      const left = shareOfTime(deadline - Date.now(), models.length - i);
       if (left < 300) break;
       try {
         return await ask(cfg, model, schema, [{ role: 'system', content: system }, { role: 'user', content: prompt }], { maxTokens: 3000, temperature: 0.2, signal: AbortSignal.timeout(left) });

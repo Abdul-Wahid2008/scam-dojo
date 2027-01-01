@@ -42,7 +42,7 @@ export async function geminiCoach(gen: Generate, turns: Turn[], points: GripPoin
   const line = hooked === null ? undefined : lineBefore(turns, hooked);
   const script = turns.map((t) => `#${t.id} ${t.speaker === 'scammer' ? 'CALLER' : 'LISTENER'}: ${t.text}`).join('\n');
   const out = await gen(Out, COACH_SYSTEM,
-    `LANGUAGE: ${LANG_NAME[lang].english}\n\nTACTIC CARDS\n${cardsBlock(cardsForCall(turns), lang)}\n\nTRANSCRIPT\n${script}\n\n${line ? `The grip meter rose most right after caller line #${line.id}. Include it.` : 'The listener was never clearly hooked. Praise what worked.'}`, 15000);
+    `LANGUAGE: ${LANG_NAME[lang].english}\n\nTACTIC CARDS\n${cardsBlock(cardsForCall(turns), lang)}\n\nTRANSCRIPT\n${script}\n\n${line ? `The grip meter rose most right after caller line #${line.id}. Include it.` : 'The listener was never clearly hooked. Praise what worked.'}`, 20000);
   return checkMoments(out.moments, turns, lang);
 }
 

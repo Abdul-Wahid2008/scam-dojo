@@ -4,7 +4,7 @@ import { buildFrames, exchangeAt, ifRefused } from '../../shared/replay.js';
 import { LANG_NAME, PERSONA_NAME, SCENARIOS } from '../../shared/scenarios.js';
 import type { Lang, ScenarioId } from '../../shared/types.js';
 import { BeltPicture, Cord, HangingPhone } from './Cord.js';
-import { answerCrowd, IDLE, shareWithCrowd, type Tried } from './crowd.js';
+import { answerCrowd, IDLE, shareWithCrowd, type Tried } from './crowdLink.js';
 import { CallCord, Exchange, heatStyle, isHot, useReplay } from './Replay.js';
 import { useCall, type CallView, type ReplyMode, type Setup } from './useCall.js';
 import { BELT, ENDING, WORDS } from './words.js';
