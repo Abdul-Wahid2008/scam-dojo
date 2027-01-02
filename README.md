@@ -8,9 +8,10 @@ Scam Dojo lets you practise handling scam calls. You answer a live call from an 
 The full app runs on one laptop, for one visitor at a time, with a second screen for the crowd.
 
 ## What works today
-| Part | State on 1 January 2027 |
+| Part | State on 2 January 2027 |
 |---|---|
 | AI caller that speaks and adapts, in three languages | Run for real with typed replies |
+| Live voice link | Spoke the opening line in all three languages on a laptop |
 | AI coach, with quotes checked against the call | Run for real |
 | Replay, what-if score, try again, compare two tries | Done |
 | Pre-written calls that work offline | Done |

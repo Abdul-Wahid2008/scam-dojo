@@ -48,6 +48,18 @@ for (const lang of ['te', 'hi', 'en']) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang} fits a phone`);
 }
 await page.screenshot({ path: `${shots}/23-online-phone.png`, fullPage: true });
+
+// The recorded call replay on a phone, in landscape too.
+for (const [width, height, name] of [[360, 740, 'portrait'], [740, 360, 'landscape']] as const) {
+  await page.setViewportSize({ width, height });
+  await page.goto(`${origin}/scam-dojo/`);
+  await page.locator('.real-call').click();
+  await page.locator('.hear').waitFor({ timeout: 30000 });
+  await page.locator('.instead').waitFor();
+  await page.waitForTimeout(2500);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `recorded call fits a phone, ${name}`);
+  await page.screenshot({ path: `${shots}/24-online-phone-call-${name}.png`, fullPage: true });
+}
 assert.deepEqual(problems, [], 'no errors in the browser console');
 assert.deepEqual(outside, [], 'nothing is fetched from other sites');
 console.log('online demo test passed');
