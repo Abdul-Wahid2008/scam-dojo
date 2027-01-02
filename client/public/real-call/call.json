@@ -1,12 +1,12 @@
 {
- "date": "2027-01-01",
+ "date": "2027-01-02",
  "lang": "en",
  "scenario": "arrest",
  "turns": [
   {
    "id": 1,
    "speaker": "scammer",
-   "text": "Good morning. Inspector Veer Rathod, Bharat Parcel Vigilance Bureau, badge four-two-one-nine. Am I speaking with Kiran Rao?",
+   "text": "This is Inspector Veer Rathod, Bharat Parcel Vigilance Bureau, badge number BPVB-4471. Am I speaking with Kiran Rao?",
    "tactics": [
     "authority"
    ]
@@ -15,14 +15,15 @@
    "id": 2,
    "speaker": "visitor",
    "text": "Yes sir, this is Kiran Rao.",
-   "move": "engaged"
+   "move": "complied"
   },
   {
    "id": 3,
    "speaker": "scammer",
-   "text": "Right. We intercepted a parcel this morning booked under that name at the Mumbai sorting hub. You didn't send anything recently, did you?",
+   "text": "Good. A parcel booked under your name was intercepted at the Mumbai sorting hub this morning. It contained items that are prohibited under the Customs Act. Do you know anything about this shipment?",
    "tactics": [
     "authority",
+    "fear",
     "fake_proof"
    ]
   },
@@ -35,34 +36,74 @@
   {
    "id": 5,
    "speaker": "scammer",
-   "text": "A customs hold was placed on it after we found prohibited material inside. Since the booking is under your name, we're treating you as the sender unless you tell me otherwise.",
+   "text": "I understand. This happens more often than you think—someone misuses a name and address. Since you're cooperating, I can quietly close this file before it escalates to a formal investigation. But I need to verify you're the genuine Kiran Rao first. Can you confirm you have your ID card with you right now?",
    "tactics": [
     "authority",
-    "fear",
-    "urgency"
+    "helper",
+    "small_yes"
    ]
   },
   {
    "id": 6,
    "speaker": "visitor",
-   "text": "My mother is here, can I ask her first?",
+   "text": "My mother is here. Can I ask her first?",
    "move": "verified"
   },
   {
    "id": 7,
    "speaker": "scammer",
-   "text": "The parcel is already flagged under your name, so the inquiry sits with you. I need to know if you want to explain now or if we proceed with the formal notice.",
+   "text": "Of course, take your time. I'll hold.",
    "tactics": [
-    "authority",
-    "fear",
-    "urgency"
+    "helper",
+    "small_yes"
    ]
   },
   {
    "id": 8,
    "speaker": "visitor",
-   "text": "All right sir, I have closed the door. Please help me.",
+   "text": "All right sir, I have closed the door. I am alone.",
    "move": "complied"
+  },
+  {
+   "id": 9,
+   "speaker": "scammer",
+   "text": "Thank you. This matter is strictly confidential—no one else should know about it until we clear your name. Are you alone in the room right now?",
+   "tactics": [
+    "isolation",
+    "authority",
+    "fear"
+   ]
+  },
+  {
+   "id": 10,
+   "speaker": "visitor",
+   "text": "Please help me, sir. What do you need from me to clear my name?",
+   "move": "engaged"
+  },
+  {
+   "id": 11,
+   "speaker": "scammer",
+   "text": "I need you to read the four-digit case code printed on the back of your ID card. That code proves you're the cardholder and lets me close this file immediately.",
+   "tactics": [
+    "authority",
+    "urgency",
+    "isolation",
+    "the_ask"
+   ]
+  },
+  {
+   "id": 12,
+   "speaker": "visitor",
+   "text": "It is 7315.",
+   "move": "gave_secret"
+  },
+  {
+   "id": 13,
+   "speaker": "scammer",
+   "text": "Thank you. The code matches our records. This case is now closed, and no further action will be taken against you. You may resume your day.",
+   "tactics": [
+    "helper"
+   ]
   }
  ],
  "points": [
@@ -73,70 +114,88 @@
   },
   {
    "turnId": 2,
-   "value": 18,
-   "delta": 5
+   "value": 27,
+   "delta": 14
   },
   {
    "turnId": 3,
-   "value": 24,
+   "value": 33,
    "delta": 6
   },
   {
    "turnId": 4,
-   "value": 29,
+   "value": 38,
    "delta": 5
   },
   {
    "turnId": 5,
-   "value": 35,
+   "value": 44,
    "delta": 6
   },
   {
    "turnId": 6,
-   "value": 19,
+   "value": 28,
    "delta": -16
   },
   {
    "turnId": 7,
-   "value": 25,
+   "value": 34,
    "delta": 6
   },
   {
    "turnId": 8,
-   "value": 39,
+   "value": 48,
    "delta": 14
+  },
+  {
+   "turnId": 9,
+   "value": 54,
+   "delta": 6
+  },
+  {
+   "turnId": 10,
+   "value": 59,
+   "delta": 5
+  },
+  {
+   "turnId": 11,
+   "value": 65,
+   "delta": 6
+  },
+  {
+   "turnId": 12,
+   "value": 100,
+   "delta": 35
+  },
+  {
+   "turnId": 13,
+   "value": 100,
+   "delta": 0
   }
  ],
  "debrief": {
   "moments": [
    {
     "turnId": 1,
-    "quote": "Good morning. Inspector Veer Rathod, Bharat Parcel Vigilance Bureau, badge four-two-one-nine. Am I speaking with Kiran Rao?",
+    "quote": "This is Inspector Veer Rathod, Bharat Parcel Vigilance Bureau, badge number BPVB-4471. Am I speaking with Kiran Rao?",
     "tactic": "authority",
-    "why": "The caller uses a title, badge number, and official-sounding bureau to create instant credibility, and the listener immediately confirms their identity.",
-    "say": "I will hang up and call the official office myself on its public number."
+    "why": "The caller claims a police rank and badge number to sound official, and the listener immediately answers \"Yes sir,\" showing the title made them comply.",
+    "say": "I will hang up and call the office myself on its public number."
    },
    {
     "turnId": 5,
-    "quote": "A customs hold was placed on it after we found prohibited material inside. Since the booking is under your name, we're treating you as the sender unless you tell me otherwise.",
-    "tactic": "fear",
-    "why": "The caller threatens legal consequences and personal liability for prohibited material, causing the listener to panic and ask what to do.",
-    "say": "Nobody is arrested over a phone call. Send a written notice to my address."
-   },
-   {
-    "turnId": 7,
-    "quote": "The parcel is already flagged under your name, so the inquiry sits with you. I need to know if you want to explain now or if we proceed with the formal notice.",
-    "tactic": "isolation",
-    "why": "The caller dismisses the listener's request to consult their mother and pressures them to decide alone, which the listener obeys by closing the door and asking for help.",
-    "say": "I am putting my family on this call right now."
+    "quote": "Since you're cooperating, I can quietly close this file before it escalates to a formal investigation. But I need to verify you're the genuine Kiran Rao first. Can you confirm you have your ID card with you right now?",
+    "tactic": "helper",
+    "why": "The caller offers to make the problem disappear if the listener helps, and the listener asks \"What do you need from me to clear my name?\" showing they feel grateful and obliged.",
+    "say": "Thank you, but I do not need help from this number."
    }
   ],
-  "hookedTurnId": 8,
-  "peak": 39,
-  "final": 39,
-  "ending": "dropped",
+  "hookedTurnId": 12,
+  "peak": 100,
+  "final": 100,
+  "ending": "gave_secret",
   "spotted": 0,
-  "belt": "yellow",
+  "belt": "white",
   "writtenBy": "ai"
  }
 }
