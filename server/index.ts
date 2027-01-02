@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -28,10 +28,10 @@ export function log(event: string, data: Record<string, unknown> = {}) {
   // Never log transcripts, audio or addresses.
   console.log(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
 }
-const samePin = (a: string, b: string) => {
-  const x = Buffer.from(a.padEnd(64)), y = Buffer.from(b.padEnd(64));
-  return x.length === y.length && timingSafeEqual(x, y);
-};
+const digest = (s: string) => createHash('sha256').update(s).digest();
+const samePin = (a: string, b: string) => timingSafeEqual(digest(a), digest(b));
+const OWN_NAMES = ['localhost', '127.0.0.1', '[::1]'];
+const TYPING_GAP_MS = 500;
 
 export function createApp(cfg: Config) {
   const ai = services(cfg);
@@ -39,11 +39,20 @@ export function createApp(cfg: Config) {
   setInterval(() => past.sweep(), 60_000).unref();
   let day = '', callsToday = 0, active = 0, badPins = 0, badPinsUntil = 0;
 
+  // Without a PIN, only answer to this computer's own names. A website can point its own domain at
+  // 127.0.0.1, and its requests would then look same-origin.
+  const names = new Set([...OWN_NAMES, cfg.HOST, ...cfg.ALLOWED_ORIGINS.map((o) => new URL(o).hostname)]);
+  const hostOk = (req: IncomingMessage) => {
+    if (cfg.ACCESS_PIN) return true;
+    try { return names.has(new URL(`http://${req.headers.host}`).hostname); } catch { return false; }
+  };
+
   const app = express();
   app.disable('x-powered-by');
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
+    if (!hostOk(req)) { res.sendStatus(403); return; }
     res.set({
-      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
     });
     next();
@@ -63,12 +72,14 @@ export function createApp(cfg: Config) {
     } catch { return false; }
   };
   server.on('upgrade', (req, socket, head) => {
-    if (req.url !== '/call' || !originOk(req)) { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
+    // An unhandled error on this socket would stop the server.
+    socket.on('error', () => socket.destroy());
+    if (req.url !== '/call' || !hostOk(req) || !originOk(req)) { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
     wss.handleUpgrade(req, socket, head, (ws) => serve(ws));
   });
 
   function serve(ws: WebSocket) {
-    let call: Call | null = null, holding = false, alive = true, audioBytes = 0, windowAt = Date.now();
+    let call: Call | null = null, holding = false, alive = true, audioBytes = 0, windowAt = Date.now(), typedAt = 0;
     const send = (m: ServerMsg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); };
     const fail = (code: ErrorCode) => { send({ t: 'error', code }); ws.close(); };
     const release = () => { if (holding) { holding = false; active--; } };
@@ -91,7 +102,10 @@ export function createApp(cfg: Config) {
       const m = parsed.data;
       if (m.t !== 'start') {
         if (m.t === 'talk') call?.talk(m.on);
-        else if (m.t === 'text') call?.text(m.text);
+        else if (m.t === 'text') {
+          // Each reply costs model requests.
+          if (Date.now() - typedAt >= TYPING_GAP_MS) { typedAt = Date.now(); call?.text(m.text); }
+        }
         else if (m.t === 'spot') call?.spot();
         else void call?.end('hung_up');
         return;

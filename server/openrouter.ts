@@ -173,6 +173,7 @@ export function openRouterLive(cfg: Config, timeoutMs = 6000): OpenVoice {
     ws.on('message', (raw) => {
       let m: any;
       try { m = JSON.parse(String(raw)); } catch { return; }
+      if (!m) return;
       switch (m.type) {
         case 'session.updated': ready(); break;
         case 'response.created': stale = false; saidThisReply = false; break;
