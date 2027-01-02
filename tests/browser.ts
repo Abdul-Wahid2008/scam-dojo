@@ -21,6 +21,8 @@ const shot = (p: Page, name: string) => p.screenshot({ path: `${shots}/${name}.p
 const fits = async (p: Page, name: string) => { const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${name} is ${over}px too wide`); };
 
 const page = await ctx.newPage(); watch(page);
+const talk: boolean[] = [];
+page.on('websocket', (ws) => ws.on('framesent', (f) => { if (typeof f.payload === 'string' && f.payload.includes('"talk"')) talk.push(JSON.parse(f.payload).on); }));
 const crowd = await ctx.newPage(); watch(crowd);
 await crowd.goto(`${url}#crowd`); await page.goto(url);
 await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(500);
@@ -42,7 +44,13 @@ const say = async (words: string, wantLine: string) => {
   await page.locator('.said .theirs', { hasText: wantLine }).waitFor();
 };
 await page.locator('.said .theirs', { hasText: 'Veer Rathod' }).waitFor(); await shot(page, '04-call');
-await say('Yes sir, this is Kiran', 'parcel');
+// A thumb that slips off and back on at once must not cut the sentence.
+fake.heard.push('Yes sir, this is Kiran');
+await page.keyboard.down('Space'); await page.waitForTimeout(350); await page.keyboard.up('Space');
+await page.keyboard.down('Space'); await page.waitForTimeout(450);
+assert.deepEqual(talk, [true], 'still talking after pressing again');
+await page.keyboard.up('Space'); await page.locator('.said .theirs', { hasText: 'opened last night' }).waitFor();
+assert.deepEqual(talk, [true, false]);
 await page.waitForTimeout(700); await page.locator('.spot').click();
 await say('Oh no, what should I do?', 'clear your name'); await page.waitForTimeout(900); await shot(crowd, '05-crowd-call');
 fake.heard.push('It is 7315'); await page.keyboard.down('Space'); await page.waitForTimeout(350); await page.keyboard.up('Space');

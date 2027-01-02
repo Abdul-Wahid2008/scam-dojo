@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
@@ -232,5 +232,49 @@ describe('fine-tuned coach', () => {
     expect(v.get('debrief')[0].debrief).toMatchObject({ writtenBy: 'ai', moments: [{ why: 'A title made you obey.' }] });
     expect(asked[0].messages[1].content).toBe('Language: English\nCaller: This is the senior officer speaking.\nListener: yes sir');
     expect(asked[0].chat_template_kwargs).toEqual({ enable_thinking: false });
+  });
+});
+
+describe('requests that should not get through', () => {
+  const get = (path: string, host: string) => new Promise<number>((res, rej) => {
+    const [address, port] = base.split(':');
+    request({ host: address, port, path, headers: { host } }, (r) => { r.resume(); res(r.statusCode!); }).on('error', rej).end();
+  });
+  const upgrade = (host: string) => new Promise<boolean>((res) => {
+    const ws = new WebSocket(`ws://${base}/call`, { origin: `http://${host}`, headers: { host } });
+    ws.on('open', () => { ws.close(); res(true); }); ws.on('error', () => res(false));
+  });
+
+  it('turns away a web address that has been pointed at this computer', async () => {
+    await boot();
+    expect(await get('/api/status', 'evil.example:8080')).toBe(403);
+    expect(await upgrade('evil.example:8080')).toBe(false);
+    expect(await get('/api/status', 'localhost:8080')).toBe(200);
+    expect(await get('/api/status', '[::1]:8080')).toBe(200);
+    expect(await upgrade(base)).toBe(true);
+  });
+
+  it('accepts an address the host has allowed, or any address once a PIN guards the calls', async () => {
+    await boot({ ALLOWED_ORIGINS: 'https://dojo.example' });
+    expect(await get('/api/status', 'dojo.example')).toBe(200);
+    stop();
+    await boot({ ACCESS_PIN: 'hamarc26' });
+    expect(await get('/api/status', 'laptop.lan:8080')).toBe(200);
+  });
+
+  it('ignores typed replies sent faster than a person can send them', async () => {
+    fake.lines = ['Hello.', 'Okay.', 'Right.'];
+    await boot();
+    const v = await new Visitor().start(); await until(() => v.finals().length);
+    for (let i = 0; i < 20; i++) v.send({ t: 'text', text: `reply number ${i}` });
+    await wait(300);
+    expect(v.get('turn').filter((m) => m.turn.speaker === 'visitor' && m.final)).toHaveLength(1);
+  });
+
+  it('does not treat a PIN with extra spaces as the PIN', async () => {
+    await boot({ ACCESS_PIN: 'hamarc26' });
+    const v = await new Visitor().start({ pin: 'hamarc26 ' });
+    await until(() => v.get('error').length);
+    expect(v.get('error')[0].code).toBe('bad_pin');
   });
 });

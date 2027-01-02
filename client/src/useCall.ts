@@ -22,9 +22,11 @@ export function useCall() {
   /** Caller audio per line, for the replay. Kept in browser memory; the visitor's voice is not stored. */
   const clips = useRef<{ byTurn: Map<number, ArrayBuffer[]>; loose: ArrayBuffer[]; now: number | null }>({ byTurn: new Map(), loose: [], now: null });
   const listen = useRef<Speaker | null>(null);
+  const release = useRef<ReturnType<typeof setTimeout>>(undefined);
   const past = useRef<{ turns: Turn[]; points: GripPoint[] }>({ turns: [], points: [] });
 
   const cleanUp = useCallback(() => {
+    clearTimeout(release.current); release.current = undefined;
     ws.current?.close(); ws.current = null;
     mic.current?.stop(); mic.current = null;
     speaker.current?.close(); speaker.current = null;
@@ -80,7 +82,7 @@ export function useCall() {
     void sp.resume(); sp.ring();
     const m = new Mic(); mic.current = m;
     let sock: WebSocket;
-    try { await m.start((b) => { if (sock?.readyState === WebSocket.OPEN) sock.send(b); }); } catch { return fail('mic'); }
+    try { await m.start((b) => { if (sock?.readyState === WebSocket.OPEN) sock.send(b); }); } catch { if (mic.current === m) fail('mic'); return; }
     if (mic.current !== m) { m.stop(); return; }
     sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/call`);
     sock.binaryType = 'arraybuffer';
@@ -140,11 +142,16 @@ export function useCall() {
   }, []);
   const choose = useCallback((k: ReplyKind) => { const c = backup.current; if (!c) return; hushDevice(); c.reply(k); showBackup(c, true); }, [showBackup]);
   const hold = useCallback((on: boolean) => {
-    if (!mic.current || !ws.current || mic.current.open === on) return;
-    if (on) { send({ t: 'talk', on }); mic.current.open = true; }
-    else { // short delay so the end of the sentence is sent
-      const m = mic.current;
-      setTimeout(() => { m.open = false; send({ t: 'talk', on: false }); }, 180);
+    const m = mic.current;
+    if (!m || !ws.current) return;
+    if (on) {
+      // Pressed again before the release was sent: carry on with the same sentence.
+      if (release.current) { clearTimeout(release.current); release.current = undefined; }
+      else if (m.open) return;
+      else { send({ t: 'talk', on }); m.open = true; }
+    } else { // short delay so the end of the sentence is sent
+      if (!m.open || release.current) return;
+      release.current = setTimeout(() => { release.current = undefined; m.open = false; send({ t: 'talk', on: false }); }, 180);
     }
     patch({ holding: on });
   }, [patch]);

@@ -21,7 +21,7 @@ const Env = z.object({
   STEERING: z.enum(['on', 'off']).default('on'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().default(8080),
-  ACCESS_PIN: z.string().default(''),
+  ACCESS_PIN: z.string().max(64).default(''),
   ALLOWED_ORIGINS: list(''),
   MAX_CALL_SECONDS: z.coerce.number().int().min(30).max(600).default(210),
   MAX_CALLS_PER_DAY: z.coerce.number().int().min(1).default(150),
